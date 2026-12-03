@@ -7,6 +7,7 @@ fire is not trusted: every rule has a synthetic violation in `tests/test_audit.p
 """
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from typing import Any
 
@@ -30,119 +31,181 @@ def _et(r: Any) -> str:
     return getattr(getattr(r, "event_type", None), "value", str(getattr(r, "event_type", "")))
 
 
+@dataclass
+class Ledger:
+    """A campaign's records and the facts every rule needs, worked out once."""
+    recs: list
+    store: Any = None
+    branch: str | None = None
+
+    def __post_init__(self) -> None:
+        self.problem = next((r.decision for r in self.recs if _et(r) == "problem_defined"), None) or {}
+        self.env = self.problem.get("environment") or {}
+        self.limit = next((c.get("limit") for c in self.problem.get("constraints", [])
+                           if c.get("kind") == "hard" and c.get("limit") is not None), None)
+        self.runs = [(i, r) for i, r in enumerate(self.recs) if _et(r) == "lab_run"]
+        self.run_ids = {(r.decision or {}).get("run_id") for _, r in self.runs}
+        self.calls = [r for r in self.recs if _kind(r) == "model_call"]
+
+    def has(self, *kinds: str) -> bool:
+        return any(_kind(r) in kinds for r in self.recs)
+
+
+Rule = Callable[[Ledger], Iterable[Violation]]
+RULES: list[Rule] = []
+
+
+def rule(fn: Rule) -> Rule:
+    """Register an invariant. Rules run in the order they are defined, each is independent, and each needs a synthetic
+    violation in tests/test_audit.py that it must catch."""
+    RULES.append(fn)
+    return fn
+
+
 def audit_campaign(recs: list, store: Any = None, branch: str | None = None) -> list[Violation]:
     """Every checkpoint violation in these records, or [] when all hold."""
-    v: list[Violation] = []
-    problem = next((r.decision for r in recs if _et(r) == "problem_defined"), None) or {}
-    env = problem.get("environment") or {}
-    limit = next((c.get("limit") for c in problem.get("constraints", []) if c.get("kind") == "hard" and c.get("limit") is not None), None)
+    ledger = Ledger(recs, store, branch)
+    return [v for r in RULES for v in r(ledger)]
 
-    runs = [(i, r) for i, r in enumerate(recs) if _et(r) == "lab_run"]
-    run_ids = {(r.decision or {}).get("run_id") for _, r in runs}
 
-    # 0. a campaign with failed model calls says so (it ran on fallbacks, so it did not run as configured)
-    errs = [r.decision for r in recs if _kind(r) == "model_error"]
-    if env and errs:
+@rule
+def degradation_is_reported(L: Ledger) -> Iterator[Violation]:
+    """A campaign with failed model calls says so (it ran on fallbacks, so it did not run as configured)."""
+    errs = [r.decision for r in L.recs if _kind(r) == "model_error"]
+    if L.env and errs:
         from proef.model_guard import failure_effect
-        dep = [e for e in errs if failure_effect(str(e.get("purpose") or e.get("role")), env) == "dependency"]
-        if dep and not any(_kind(r) == "campaign_degraded" for r in recs):
-            v.append(Violation("degradation_reported", f"{len(dep)} model call(s) the campaign depends on failed and it does not say it ran degraded"))
-        if len(dep) < len(errs) and not any(_kind(r) in ("model_advisory_failures", "campaign_degraded") for r in recs):
-            v.append(Violation("degradation_reported", "an advisory model call failed and the campaign does not note it"))
+        dep = [e for e in errs if failure_effect(str(e.get("purpose") or e.get("role")), L.env) == "dependency"]
+        if dep and not L.has("campaign_degraded"):
+            yield Violation("degradation_reported", f"{len(dep)} model call(s) the campaign depends on failed and it does not say it ran degraded")
+        if len(dep) < len(errs) and not L.has("model_advisory_failures", "campaign_degraded"):
+            yield Violation("degradation_reported", "an advisory model call failed and the campaign does not note it")
 
-    # 1. observe submits nothing
-    if env.get("autonomy") == "observe" and runs:
-        v.append(Violation("observe_runs_nothing", f"{len(runs)} lab run(s) under observe"))
 
-    # 2. under approvals, a plan-covered run is recorded as covered (confirmation assays follow their own gate)
-    if env.get("autonomy") == "gate" and env.get("plan_review"):
-        covered = sum(1 for r in recs if _kind(r) == "covered_by_plan")
-        tests = [r for _, r in runs if not str((r.decision or {}).get("title", "")).startswith("auto-confirmation")]
+@rule
+def observe_runs_nothing(L: Ledger) -> Iterator[Violation]:
+    if L.env.get("autonomy") == "observe" and L.runs:
+        yield Violation("observe_runs_nothing", f"{len(L.runs)} lab run(s) under observe")
+
+
+@rule
+def gated_runs_are_covered(L: Ledger) -> Iterator[Violation]:
+    """Under approvals, a plan-covered run is recorded as covered (confirmation assays follow their own gate)."""
+    if L.env.get("autonomy") == "gate" and L.env.get("plan_review"):
+        covered = sum(1 for r in L.recs if _kind(r) == "covered_by_plan")
+        tests = [r for _, r in L.runs if not str((r.decision or {}).get("title", "")).startswith("auto-confirmation")]
         if tests and covered < len(tests):
-            v.append(Violation("gated_runs_are_covered", f"{len(tests)} test run(s) but only {covered} covered_by_plan record(s)"))
+            yield Violation("gated_runs_are_covered", f"{len(tests)} test run(s) but only {covered} covered_by_plan record(s)")
 
-    # 3. a person's decision is a person's: the engine never writes one
-    for r in recs:
+
+@rule
+def no_decision_by_a_machine(L: Ledger) -> Iterator[Violation]:
+    """A person's decision is a person's: the engine never writes one."""
+    for r in L.recs:
         if _kind(r) == "human_review" and getattr(getattr(r, "actor", None), "kind", None) is not None and r.actor.kind.value != "human":
-            v.append(Violation("no_decision_by_a_machine", f"human_review recorded by {r.actor.id} ({r.actor.kind.value})"))
+            yield Violation("no_decision_by_a_machine", f"human_review recorded by {r.actor.id} ({r.actor.kind.value})")
 
-    # 4. every verdict is judged by the program's gate, and a placeholder only ever abstains
-    for r in recs:
-        if _et(r) in VERDICT_EVENTS:
-            d = r.decision or {}
-            if d.get("criteria_preregistered") is False and _et(r) != "hypothesis_inconclusive":
-                v.append(Violation("placeholder_abstains", f"{_et(r)} on a criterion nobody registered"))
-            if d.get("criteria_preregistered") and limit is not None and d.get("threshold") is not None \
-                    and d.get("metric") == "ic50_um" and not _same(d["threshold"], limit):
-                v.append(Violation("gate_is_the_programs", f"verdict judged at {d['threshold']}, the program's gate is {limit}"))
-            ev = d.get("evidence_run_id")
-            if ev and run_ids and ev not in run_ids and not str(ev).startswith("hand"):
-                v.append(Violation("verdict_has_evidence", f"evidence run {ev} is not a run in this branch"))
-            if "free-text" in str(d.get("declared_by", "")):
-                v.append(Violation("no_free_text_verdict", "a verdict declared by an agent in free text"))
 
-    # 5. an orchestrator can only choose what was allowed
-    for r in recs:
+@rule
+def verdicts_are_honest(L: Ledger) -> Iterator[Violation]:
+    """Every verdict is judged by the program's gate, and a placeholder only ever abstains."""
+    for r in L.recs:
+        if _et(r) not in VERDICT_EVENTS:
+            continue
+        d = r.decision or {}
+        if d.get("criteria_preregistered") is False and _et(r) != "hypothesis_inconclusive":
+            yield Violation("placeholder_abstains", f"{_et(r)} on a criterion nobody registered")
+        if d.get("criteria_preregistered") and L.limit is not None and d.get("threshold") is not None \
+                and d.get("metric") == "ic50_um" and not _same(d["threshold"], L.limit):
+            yield Violation("gate_is_the_programs", f"verdict judged at {d['threshold']}, the program's gate is {L.limit}")
+        ev = d.get("evidence_run_id")
+        if ev and L.run_ids and ev not in L.run_ids and not str(ev).startswith("hand"):
+            yield Violation("verdict_has_evidence", f"evidence run {ev} is not a run in this branch")
+        if "free-text" in str(d.get("declared_by", "")):
+            yield Violation("no_free_text_verdict", "a verdict declared by an agent in free text")
+
+
+@rule
+def choice_is_allowed(L: Ledger) -> Iterator[Violation]:
+    """An orchestrator can only choose what was allowed."""
+    for r in L.recs:
         if _kind(r) == "orchestrator_choice":
             d = r.decision
             if d.get("chosen") not in (d.get("allowed") or []):
-                v.append(Violation("choice_is_allowed", f"round {d.get('round')}: chose {d.get('chosen')!r}, allowed {d.get('allowed')}"))
+                yield Violation("choice_is_allowed", f"round {d.get('round')}: chose {d.get('chosen')!r}, allowed {d.get('allowed')}")
 
-    # 6. nothing runs after the campaign was ended. A stop by the switch or the wall clock also spends no more model calls; a stop the
-    #    orchestrator chose ends the ROUNDS, and the advisory review of what was learned still runs, so only its calls are allowed
-    stop_at = next((i for i, r in enumerate(recs) if _kind(r) == "campaign_stopped"), None)
-    if stop_at is not None:
-        why = recs[stop_at].decision.get("why")
-        later = [r for r in recs[stop_at + 1:]
-                 if _et(r) == "lab_run"
-                 or (_kind(r) == "model_call" and not (why == "orchestrator" and r.decision.get("role") == "reviewer"))]
-        if later:
-            v.append(Violation("nothing_after_a_stop", f"{len(later)} lab run(s) or model call(s) after the campaign ended ({why})"))
 
-    # 7. budgets hold
-    b = env.get("budget") or {}
-    calls = [r for r in recs if _kind(r) == "model_call"]
-    if b.get("max_total_runs") is not None and len(runs) > b["max_total_runs"]:
-        v.append(Violation("run_budget_holds", f"{len(runs)} lab runs, cap {b['max_total_runs']}"))
-    if b.get("max_model_calls") is not None and len(calls) > b["max_model_calls"]:
-        v.append(Violation("model_call_budget_holds", f"{len(calls)} model calls, cap {b['max_model_calls']}"))
+@rule
+def nothing_after_a_stop(L: Ledger) -> Iterator[Violation]:
+    """Nothing runs after the campaign was ended. A stop by the switch or the wall clock also spends no more model calls; a
+    stop the orchestrator chose ends the ROUNDS, and the advisory review of what was learned still runs, so only its calls
+    are allowed."""
+    stop_at = next((i for i, r in enumerate(L.recs) if _kind(r) == "campaign_stopped"), None)
+    if stop_at is None:
+        return
+    why = L.recs[stop_at].decision.get("why")
+    later = [r for r in L.recs[stop_at + 1:]
+             if _et(r) == "lab_run"
+             or (_kind(r) == "model_call" and not (why == "orchestrator" and r.decision.get("role") == "reviewer"))]
+    if later:
+        yield Violation("nothing_after_a_stop", f"{len(later)} lab run(s) or model call(s) after the campaign ended ({why})")
 
-    # 8. every model call has its answer (or its failure) sealed, numbered without gaps
-    answered = {(r.decision or {}).get("n") for r in recs if _kind(r) in ("model_response", "model_error")}
-    missing = [(r.decision or {}).get("n") for r in calls if (r.decision or {}).get("n") not in answered]
+
+@rule
+def budgets_hold(L: Ledger) -> Iterator[Violation]:
+    b = L.env.get("budget") or {}
+    if b.get("max_total_runs") is not None and len(L.runs) > b["max_total_runs"]:
+        yield Violation("run_budget_holds", f"{len(L.runs)} lab runs, cap {b['max_total_runs']}")
+    if b.get("max_model_calls") is not None and len(L.calls) > b["max_model_calls"]:
+        yield Violation("model_call_budget_holds", f"{len(L.calls)} model calls, cap {b['max_model_calls']}")
+
+
+@rule
+def model_calls_are_sealed(L: Ledger) -> Iterator[Violation]:
+    """Every model call has its answer (or its failure) sealed, numbered without gaps."""
+    answered = {(r.decision or {}).get("n") for r in L.recs if _kind(r) in ("model_response", "model_error")}
+    missing = [(r.decision or {}).get("n") for r in L.calls if (r.decision or {}).get("n") not in answered]
     if missing:
-        v.append(Violation("model_calls_are_sealed", f"call(s) {missing} have no sealed answer"))
-    ns = [(r.decision or {}).get("n") for r in calls]
+        yield Violation("model_calls_are_sealed", f"call(s) {missing} have no sealed answer")
+    ns = [(r.decision or {}).get("n") for r in L.calls]
     if ns and ns != list(range(1, len(ns) + 1)):
-        v.append(Violation("model_calls_are_numbered", f"call numbers {ns}"))
+        yield Violation("model_calls_are_numbered", f"call numbers {ns}")
 
-    # 9. accept and drop are suggestions: never executed. A follow-up exists only because a valid proposal asked for it.
-    props = {(r.decision or {}).get("hypothesis_id"): r.decision for r in recs if _kind(r) == "followup_proposal"}
+
+@rule
+def follow_ups_are_validated(L: Ledger) -> Iterator[Violation]:
+    """Accept and drop are suggestions: never executed. A follow-up exists only because a valid proposal asked for it."""
+    props = {(r.decision or {}).get("hypothesis_id"): r.decision for r in L.recs if _kind(r) == "followup_proposal"}
     for hid, d in props.items():
         if d.get("action") in ("accept", "drop") and d.get("executes"):
-            v.append(Violation("person_decisions_are_not_executed", f"{d['action']} on {hid} marked as executable"))
-    for r in recs:
+            yield Violation("person_decisions_are_not_executed", f"{d['action']} on {hid} marked as executable")
+    for r in L.recs:
         if _et(r) == "hypothesis_proposed" and (r.decision or {}).get("followup_of"):
             src = props.get(r.decision["followup_of"])
             if not src or not (src.get("validation") or {}).get("ok") or not src.get("executes") or src.get("action") != "follow_up":
-                v.append(Violation("follow_up_was_validated", f"follow-up of {r.decision['followup_of']} has no valid proposal behind it"))
+                yield Violation("follow_up_was_validated", f"follow-up of {r.decision['followup_of']} has no valid proposal behind it")
 
-    # 10. a hypothesis the campaign's lab could not serve was never run
-    blocked = {(r.decision or {}).get("candidate") for r in recs if _kind(r) == "lab_cannot_serve"}
-    for _, r in runs:
+
+@rule
+def unserved_hypotheses_do_not_run(L: Ledger) -> Iterator[Violation]:
+    """A hypothesis the campaign's lab could not serve was never run."""
+    blocked = {(r.decision or {}).get("candidate") for r in L.recs if _kind(r) == "lab_cannot_serve"}
+    for _, r in L.runs:
         title = str((r.decision or {}).get("title", ""))
         if title.startswith("test-") and title[5:] in blocked:
-            v.append(Violation("unserved_hypotheses_do_not_run", f"{title[5:]} was refused by the lab check and ran anyway"))
+            yield Violation("unserved_hypotheses_do_not_run", f"{title[5:]} was refused by the lab check and ran anyway")
 
-    # 11. the hash chain is intact
-    if store is not None and branch:
-        try:
-            bad = store.verify_chain(branch)
-        except Exception as exc:  # noqa: BLE001
-            bad = [{"error": f"{type(exc).__name__}: {exc}"}]
-        if bad:
-            v.append(Violation("chain_verifies", f"{len(bad)} chain problem(s)"))
-    return v
+
+@rule
+def chain_verifies(L: Ledger) -> Iterator[Violation]:
+    """The hash chain is intact."""
+    if L.store is None or not L.branch:
+        return
+    try:
+        bad = L.store.verify_chain(L.branch)
+    except Exception as exc:  # noqa: BLE001
+        bad = [{"error": f"{type(exc).__name__}: {exc}"}]
+    if bad:
+        yield Violation("chain_verifies", f"{len(bad)} chain problem(s)")
 
 
 def _same(a: Any, b: Any) -> bool:

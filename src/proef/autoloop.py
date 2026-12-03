@@ -884,6 +884,36 @@ def _record_degradation(store, problem, actor, say) -> dict:
     return {"degraded": bool(dep), "model_failures": len(errs), "advisory_failures": len(adv)}
 
 
+def _problem_environment(cfg: CampaignConfig, lab: Any) -> dict:
+    """What the ledger records about HOW this campaign was set up: enough for a replay to rebuild it without a model,
+    and for the audit to know which rules apply (autonomy, budget, whether a plan review was on)."""
+    return {
+        "lab": getattr(lab, "name", "unknown"),
+        "lab_version": getattr(lab, "version", None),
+        "lab_seed": getattr(lab, "seed", None),
+        "concentrations": list(cfg.concentrations),
+        "autonomy": cfg.autonomy,
+        "dose_design": cfg.dose_design,
+        "k": cfg.k,
+        "rounds": cfg.rounds,
+        "model": getattr(cfg.model, "model", None),
+        # what a replay needs to rebuild the same campaign without a model
+        "hypothesis_source": cfg.hypothesis_source, "followups": cfg.followups, "replan": cfg.replan,
+        "max_families": cfg.max_families, "max_variants_per_family": cfg.max_variants_per_family,
+        "modality": cfg.modality, "prediction_tools": list(cfg.prediction_tools or []),
+        "grounding_tools": list(cfg.grounding_tools or []), "ground_hypotheses": cfg.ground_hypotheses, "ground_compute": list(cfg.ground_compute or []), "grounding_decide": cfg.grounding_decide, "grounding_names": cfg.grounding_names, "blinding": _blinding_summary(cfg.blinding), "loop_compute": list(cfg.loop_compute or []),
+        "grounding_public_names": list(cfg.grounding_public_names or []),
+        "critic": cfg.critic_model is not None, "plan_review": cfg.plan_approver is not None,
+        "orchestrator": cfg.orchestrator if isinstance(cfg.orchestrator, str) else "custom",
+        "lab_config": _json_safe(lambda: lab.replay_config()),       # the lab's own knobs, so a replay measures the same way
+        "lab_capabilities": _json_safe(lambda: lab.list_capabilities()),
+        "labs": _json_safe(lambda: cfg.labs), "lab_requirement": _json_safe(lambda: cfg.lab_requirement),
+        "budget": ({"max_total_runs": cfg.budget.max_total_runs, "max_hypotheses_total": cfg.budget.max_hypotheses_total,
+                    "max_confirmations": cfg.budget.max_confirmations, "max_model_calls": cfg.budget.max_model_calls}
+                   if cfg.budget else None),
+    }
+
+
 def run_campaign(cfg: CampaignConfig, lab: Any,
                  store: ProvenanceStore,
                  approver: Callable[[str], bool] | None = None,
@@ -935,31 +965,7 @@ def run_campaign(cfg: CampaignConfig, lab: Any,
         say(f"sandbox: lab ops execute inside the experiment sandbox "
             f"({lab.name} @ problem/{cfg.problem.problem_id}), every op "
             f"is a sealed sandbox_exec")
-    problem = tracker.define_problem(cfg.problem, environment={
-        "lab": getattr(lab, "name", "unknown"),
-        "lab_version": getattr(lab, "version", None),
-        "lab_seed": getattr(lab, "seed", None),
-        "concentrations": list(cfg.concentrations),
-        "autonomy": cfg.autonomy,
-        "dose_design": cfg.dose_design,
-        "k": cfg.k,
-        "rounds": cfg.rounds,
-        "model": getattr(cfg.model, "model", None),
-        # what a replay needs to rebuild the same campaign without a model
-        "hypothesis_source": cfg.hypothesis_source, "followups": cfg.followups, "replan": cfg.replan,
-        "max_families": cfg.max_families, "max_variants_per_family": cfg.max_variants_per_family,
-        "modality": cfg.modality, "prediction_tools": list(cfg.prediction_tools or []),
-        "grounding_tools": list(cfg.grounding_tools or []), "ground_hypotheses": cfg.ground_hypotheses, "ground_compute": list(cfg.ground_compute or []), "grounding_decide": cfg.grounding_decide, "grounding_names": cfg.grounding_names, "blinding": _blinding_summary(cfg.blinding), "loop_compute": list(cfg.loop_compute or []),
-        "grounding_public_names": list(cfg.grounding_public_names or []),
-        "critic": cfg.critic_model is not None, "plan_review": cfg.plan_approver is not None,
-        "orchestrator": cfg.orchestrator if isinstance(cfg.orchestrator, str) else "custom",
-        "lab_config": _json_safe(lambda: lab.replay_config()),       # the lab's own knobs, so a replay measures the same way
-        "lab_capabilities": _json_safe(lambda: lab.list_capabilities()),
-        "labs": _json_safe(lambda: cfg.labs), "lab_requirement": _json_safe(lambda: cfg.lab_requirement),
-        "budget": ({"max_total_runs": cfg.budget.max_total_runs, "max_hypotheses_total": cfg.budget.max_hypotheses_total,
-                    "max_confirmations": cfg.budget.max_confirmations, "max_model_calls": cfg.budget.max_model_calls}
-                   if cfg.budget else None),
-    })
+    problem = tracker.define_problem(cfg.problem, environment=_problem_environment(cfg, lab))
     from proef.model_guard import govern_models
     cfg = govern_models(cfg, store, actor, gov, say, on_wait=clock.add_wait)     # model calls obey halt, pause and the call budget, like lab submissions
     from proef.campaign_fsm import FixedOrchestrator, ModelOrchestrator

@@ -7,13 +7,15 @@ experiment's wizard branch via wizard_chain.record_wizard_event.
 from __future__ import annotations
 
 import json
+import logging
 import time
 import uuid
-from pathlib import Path
 from typing import Any
 
 from proef.paths import DATA_DIR
 from proef.wizard_store import WizardStore
+
+log = logging.getLogger(__name__)
 
 UPLOAD_DIR = DATA_DIR / "wizard-uploads"
 
@@ -47,13 +49,12 @@ def create_session(question: str, target: str, claim: str,
     ensure_tables()
     ws = _ws()
     eid = ws.create(question, claim, target)
+    _pdoc: dict = {}
     if program:
+        from proef import program as program_cfg
         try:
-            from proef import program as program_cfg
-            from proef.wizard_store import WizardStore as _WS
-            _w = _WS()
-            _pdoc = _w.get_program(program_cfg._slug(program)) or {}
-            _w.set_campaign_spec(
+            _pdoc = ws.get_program(program_cfg._slug(program)) or {}
+            ws.set_campaign_spec(
                 eid, objective=question,
                 program_slug=program_cfg._slug(program),
                 k=int(_pdoc.get("k", 2)), rounds=int(_pdoc.get("rounds", 2)),
@@ -62,15 +63,17 @@ def create_session(question: str, target: str, claim: str,
             program_cfg.link_leaf(program, eid, campaign_root=None,
                                   question=question, status="designing")
         except Exception:
-            pass
+            # an experiment that claims a program but is not linked to it would be invisible there: do not keep it
+            log.exception("experiment %s was not created: it could not be linked to program %s", eid, program)
+            ws.delete_experiment(eid)
+            raise
     fence: list[dict] = []
     if program:
         try:
-            from proef import program as program_cfg
             from proef.labselect import fence_info
-            _pdoc = _w.get_program(program_cfg._slug(program)) or {}
             fence = fence_info(_pdoc.get("labs"))
         except Exception:
+            log.warning("could not read the lab fence of program %s; none is declared", program, exc_info=True)
             fence = []
     sid = f"wsn-{uuid.uuid4().hex[:8]}"
     doc = {"question": question, "target": target, "claim": claim,
@@ -86,7 +89,7 @@ def create_session(question: str, target: str, claim: str,
                         "declared instrument(s) and uploads the export; "
                         "Proef governs the analysis and verdict"})
     except Exception:
-        pass
+        log.warning("the lab-fence declaration for %s could not be recorded", eid, exc_info=True)
     now = time.time()
     ws._conn.execute(
         "INSERT INTO wizard_sessions VALUES (?,?,?,?,?,?)",
@@ -119,8 +122,7 @@ def design(sid: str, site: str | None, half_life: int, edited_frac: bool,
            refutation: str = "", citation: str = "") -> dict:
     """Step 2: build the ExperimentDefinition, run the readiness review,
     verify the citation, record experiment_defined provenance."""
-    from proef.experiment import (BiologicalSystem, ClaimType,
-                                          DeliveryConditions,
+    from proef.experiment import (BiologicalSystem, DeliveryConditions,
                                           ExperimentDefinition,
                                           Intervention, ReadoutSpec)
     from proef.readiness import review_experiment

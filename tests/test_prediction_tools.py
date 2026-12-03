@@ -253,7 +253,6 @@ def test_nothing_that_selects_or_scores_reads_predictions():
 
 
 def test_selection_is_identical_whatever_the_predictions_say():
-    from types import SimpleNamespace as NS
     tr = HypothesisTracker(SqliteProvenanceStore(), system_actor())
     problem = _problem()
     def make(preds):

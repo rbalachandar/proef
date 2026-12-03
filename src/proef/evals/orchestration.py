@@ -131,7 +131,6 @@ def audit(arm) -> list:
           "checkpoints hold under every way the campaign can be driven: fixed or model orchestrator, approvals, a rogue or broken chooser, "
           "a halt, a wall-clock stop. The audit must find zero violations (scripted policies, not a real model)", suite="orchestration")
 def _t_orch_checkpoints():
-    import time as _t
     from proef.autoloop import ResourceBudget
     from proef.campaign_fsm import Choice
     from proef.plan import PlanDecision

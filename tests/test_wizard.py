@@ -44,7 +44,7 @@ def test_ongoing_excludes_finished(tmp_path):
 def test_invalid_status_rejected(tmp_path):
     s = WizardStore(tmp_path / "wiz.db")
     eid = s.create("Q", "causal", "T")
-    with pytest.raises(AssertionError):
+    with pytest.raises(ValueError):
         s.update(eid, "bogus_status")
 
 

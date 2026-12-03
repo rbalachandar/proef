@@ -1,7 +1,6 @@
 """AlphaGenome Atlas adapter tests — offline (simulated AVI backend)."""
 from proef.adapters.genomics.alphagenome import (SimulatedAVI,
                                                     get_variant_scorer)
-from proef.core.contracts import Envelope, ToolInvocation
 from proef.core.interfaces import system_actor
 from proef.toolkit import AgentToolkit
 

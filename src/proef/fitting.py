@@ -160,7 +160,6 @@ def _hill_fit_params(pts: list[tuple[float, float]],
       Pretending the observed max is the true max biases IC50 toward the
       potent side — the classic right-censoring trap.
     Returns (IC50 in µM, fitted top) or None."""
-    import math
 
     if len(pts) < 2:
         return None
@@ -226,7 +225,6 @@ def hill_fit(points: list[tuple[float, float]],
 def fit_ic50(points: list[tuple[float, float]], max_response: float = 100.0) -> float | None:
     """IC50 from (conc, response) points — Hill fit, with legacy linear
     interpolation (in log10 conc) as the fallback for sparse data."""
-    import math
     pts = sorted((c, v) for c, v in points if v is not None)
     if len(pts) < 2:
         return None
@@ -256,7 +254,6 @@ def fit_ic50_ci(points: list[tuple[float, float]], max_response: float = 100.0,
     Deterministic given the seed — reproducible verdicts, same as everything
     else in Proef.
     """
-    import math
     import random
 
     pts = sorted((c, v) for c, v in points if v is not None)
@@ -300,7 +297,6 @@ def std_dev(values: list[float]) -> float:
     """Sample standard deviation (n-1 denominator). NOT a Z'-factor —
     the old name invited that mistake; the plate QC heuristic lives in
     analyze_records and is labeled there."""
-    import math
 
     if len(values) < 2:
         return float("nan")

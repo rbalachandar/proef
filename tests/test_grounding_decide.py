@@ -13,7 +13,7 @@ from proef.campaign_fsm import ModelOrchestrator, View
 from proef.core.contracts import ToolResult
 from proef.core.hypothesis import Constraint, ProblemStatement
 from proef.flywheel import Flywheel
-from proef.grounding import gather, value_strings
+from proef.grounding import value_strings
 from tests.test_grounding import Pubmed
 
 DECIDE_Q = "kinase inhibitor assay interference"

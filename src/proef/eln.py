@@ -25,7 +25,6 @@ def branch_to_rows(records: list) -> list[dict]:
         art = r.artifact
         meta = (art.metadata if art else {}) or {}
         ci = d.get("observed_ci") or [None, None]
-        conf = d.get("confirmation") or {}
         der = d.get("derivation") or {}
         design = (d.get("design") or {}).get("mode") if isinstance(
             d.get("design"), dict) else None

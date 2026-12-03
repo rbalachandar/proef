@@ -13,8 +13,7 @@ from proef.core.hypothesis import Constraint, ProblemStatement
 
 from proef.adapters.retrosynthesis import (SIM_LABEL, RoutePlan,
                                               RuleBasedRetrosynthesis,
-                                              _complexity,
-                                              get_retrosynthesis_adapter)
+                                              _complexity)
 
 AMIDE = "CC(=O)Nc1ccc(-c2ccccc2)c(F)c1"
 SIMPLE = "CC(=O)NCC"

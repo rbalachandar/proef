@@ -85,12 +85,6 @@ class Registry:
             return 0
         eps = entry_points()
         loaded = 0
-        groups = [
-            (ep, f"{group_prefix}.models")
-            if hasattr(eps, "select")
-            else (ep, ep.group)
-            for ep in []
-        ]  # placeholder; real dispatch below
         if hasattr(eps, "select"):  # py3.10+
             for group, setter in (
                 (f"{group_prefix}.models", self._ep_model),

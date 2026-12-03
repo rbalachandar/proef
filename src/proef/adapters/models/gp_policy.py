@@ -13,7 +13,6 @@ is bit-identical, not merely same-seed.
 """
 from __future__ import annotations
 
-import numpy as np
 
 
 class GaussianProcessPolicy:

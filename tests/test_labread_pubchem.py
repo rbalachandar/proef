@@ -4,7 +4,6 @@ the raw %inhibition ladder (doses from the RESULT_ATTR_CONC_* meta rows,
 which the REST header truncates) and never the submitter's IC50/OUTCOME
 answer-key columns.
 """
-from pathlib import Path
 
 import pytest
 
@@ -205,7 +204,6 @@ def test_frame_median_rule_is_live_not_dead_code():
 def test_sub_micromolar_ic50_fit_needs_the_wide_log_range():
     # sabotage audit found: widening the Hill lower bound to 0 (killing
     # sub-1uM capability) left the suite green. Truth: 0.1 uM sigmoidal.
-    import math
     from proef.labread import fit_ic50_ci
     ic50_true = 0.1
     pts = [(c, 100.0 / (1.0 + ic50_true / c))

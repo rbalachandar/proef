@@ -129,7 +129,7 @@ class LocalSandbox:
                                        if isinstance(e.stdout, bytes)
                                        else (e.stdout or ""),
                                        timeout=timeout))
-            raise TimeoutError(f"sandbox exec timed out after {timeout}s")
+            raise TimeoutError(f"sandbox exec timed out after {timeout}s") from e
         extra = {}
         if stdin_data is not None:
             extra["input_sha256"] = hashlib.sha256(

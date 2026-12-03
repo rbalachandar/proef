@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 
 from proef.labread import (bind_layout, detect_format, extract_instrument_meta,
-                              read_plate, _rows_from_csv, _well_columns)
+                              read_plate, _rows_from_csv)
 
 DATA = Path(__file__).parent / "data" / "instruments"
 TECAN = DATA / "tecan_ON1.csv"

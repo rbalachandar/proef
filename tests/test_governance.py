@@ -2,7 +2,6 @@
 physical failure-mode classification. All paths stay inside tmp_path."""
 import json
 
-import pytest
 
 from proef.core.contracts import (
     AssayType,

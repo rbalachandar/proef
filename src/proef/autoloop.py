@@ -26,8 +26,7 @@ from proef.core.contracts import (
     ProtocolSubmission, ReagentSpec, SampleKind, SampleSpec,
 )
 from proef.core.hypothesis import (
-    Constraint, ExperimentDesign, HypothesisTracker, PortfolioDecision,
-    ProblemStatement, SuccessCriteria,
+    ExperimentDesign, HypothesisTracker, ProblemStatement, SuccessCriteria,
 )
 from proef.core.interfaces import ProvenanceStore, record_for, system_actor
 from proef.core.safety import LabGateway, SafetyEngine
@@ -717,7 +716,6 @@ def criteria_for_assay(assay_type: str, crit, modality: str | None = None):
     """The pre-registered criterion a hypothesis on this assay is judged by: the program's gate, in the assay's own metric.
     One place, so a hypothesis created any way (agent, plan, toolkit, MCP) is judged by the same rule. Which assays are
     dose-response fits is domain data in the modality pack, not a list in this code."""
-    from proef.core.hypothesis import SuccessCriteria
     from proef.modality import metric_for_assay
     if metric_for_assay(assay_type, modality):
         # IC50-style assay: the Hill fit produces ic50_um and lower-is-better, whatever the constraint is named
@@ -1171,7 +1169,7 @@ def run_campaign(cfg: CampaignConfig, lab: Any,
         # operator permits and what remains, an orchestrator (fixed or a model) chooses among them, and every choice is recorded
         from proef.campaign_fsm import Action, Choice, State, View, allowed_actions
         done: set[str] = set()
-        _bg = lambda: _round_background(cfg, store, problem, tested, round_no, say, _bg_cache)   # noqa: E731
+        _bg = lambda: _round_background(cfg, store, problem, tested, round_no, say, _bg_cache)   # noqa: E731, B023 (called within this round only)
         while True:
             stopped = _limit_reason(cfg, gov, clock, store, actor, say, round_no, final=round_no >= max(1, cfg.rounds))
             if stopped == "final":

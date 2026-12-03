@@ -78,7 +78,7 @@ def parse_efetch(raw: bytes | str) -> list[dict[str, str]]:
     data = raw if isinstance(raw, bytes) else raw.encode()
     if b"<!ENTITY" in data:
         raise ValueError("refusing XML with entity declarations")
-    root = ET.fromstring(data)
+    root = ET.fromstring(data)   # noqa: S314 (entity declarations were refused just above)
     txt = lambda el: "".join(el.itertext()).strip() if el is not None else ""   # noqa: E731
     out = []
     for art in root.iter("PubmedArticle"):

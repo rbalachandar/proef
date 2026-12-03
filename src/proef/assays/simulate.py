@@ -47,7 +47,6 @@ def simulate_dls(species: list[tuple[float, float]],
                  sample_id: str = "M1") -> tuple[list[dict], dict]:
     """species = [(rh_nm, weight), ...] (weights need not sum to 1).
     Returns (rows, truth)."""
-    rh_list = [rh for rh, _w in species]
     truth = {
         "rh_intensity_weighted_nm": round(
             sum(rh * w for rh, w in species) / sum(w for _r, w in species),

@@ -8,7 +8,6 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from proef import program as program_cfg  # noqa: E402
 from proef.api.app import app  # noqa: E402
-from proef.views import PROVENANCE_DB  # noqa: E402
 from proef.wizard_store import WizardStore  # noqa: E402
 
 

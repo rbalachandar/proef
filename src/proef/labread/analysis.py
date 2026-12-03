@@ -42,7 +42,6 @@ def analyze_records(records: list[dict[str, Any]],
     """Compound IC50 table + Z' factor. Controls drive Z'; compounds get fits.
     `control_classes`: explicit scientist-confirmed sample->class overrides
     (win over name sniffing)."""
-    import math
 
     by_sample: dict[str, list[tuple[float | None, float]]] = {}
     for r in records:
@@ -80,7 +79,6 @@ def analyze_records(records: list[dict[str, Any]],
         if control_class(sample, control_classes) is not None:
             continue
         pts = [(c, v) for c, v in vals if c is not None]
-        flagged = max_response is None
         ic50 = fit_ic50(pts, max_response)
         ci = fit_ic50_ci(pts, max_response) if len(pts) >= 3 else None
         if ci:
@@ -265,8 +263,7 @@ def _read_pubchem(path, _unit: dict):
 
 def _read_npy(path) -> PlateResult:
     """Imaging tiles (.npy): analyzed by the imaging plate reader."""
-    from proef.adapters.lab.imaging import analyze_plate, ImagingPlateReader
-    dev = ImagingPlateReader(seed=0)
+    from proef.adapters.lab.imaging import analyze_plate
     plate = {p.stem: {"image": __import__("numpy").load(p), "sample_id": p.stem,
                       "conc_um": None, "artifact": ""}
              for p in sorted(path.parent.glob("*.npy"))}

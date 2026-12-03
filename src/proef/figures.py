@@ -38,7 +38,7 @@ def _chart(series, xlab, ylab, title, w=560, h=340, ymax=1.0, xfmt="{:g}"):
                  f' stroke="{GRID}"/>')
         s.append(f'<text x="{ml-6}" y="{y+4:.0f}" text-anchor="end"'
                  f' font-size="10.5" fill="{DIM}">{gv * ymax:.0%}</text>')
-    for name, xs, ys, color in series:
+    for _name, xs, ys, color in series:
         pts = " ".join(f"{X(x):.1f},{Y(y):.1f}" for x, y in zip(xs, ys))
         s.append(f'<polyline points="{pts}" fill="none" stroke="{color}"'
                  f' stroke-width="2.6"/>')

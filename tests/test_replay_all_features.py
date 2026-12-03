@@ -5,7 +5,6 @@ compute tools at propose, compute tools in the ground loop), each of which ran i
 end to end; what each feature must RESTORE on replay (the recorded setting) is checked cheaply by the unit tests at the bottom, which call the config-restoring function
 directly."""
 import json
-from dataclasses import fields
 
 import pytest
 

@@ -156,8 +156,8 @@ def select_batch(posteriors: list[Posterior], k: int,
         if not p.in_domain:
             sel.refusals.append(Refusal(
                 candidate=p.candidate,
-                reason=(f"extrapolation-veto (AD): selection outside the "
-                        f"surrogate's domain is refused exploration"
+                reason=("extrapolation-veto (AD): selection outside the "
+                        "surrogate's domain is refused exploration"
                         + (f" — {p.ad_note}" if p.ad_note else ""))))
             continue
         if log and p.mean <= 0:
@@ -180,7 +180,7 @@ def select_batch(posteriors: list[Posterior], k: int,
     scored.sort(key=lambda t: (-round(t[0], 9), _tie_key(t[1].candidate)))
 
     fam_counts: dict[str, int] = {}
-    for val, p, m, s in scored:
+    for val, p, _m, s in scored:
         if len(sel.picks) >= k:
             sel.refusals.append(Refusal(candidate=p.candidate,
                                         reason="outside batch (budget)"))

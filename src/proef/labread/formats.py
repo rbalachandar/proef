@@ -127,7 +127,7 @@ def _parse_kinetic(rows: list[list[str]], unit_out: dict | None = None,
                 if not any(_is_number(v) for _, _, v in present):
                     j += 1
                     continue
-                for k, w, v in present:
+                for _k, w, v in present:
                     if _is_number(v):
                         wellmap.setdefault(w, []).append(float(v))
                 j += 1

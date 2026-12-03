@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Any
 
 try:
-    import numpy as np
+    import numpy as np  # noqa: F401  (a guard: fail early with the install hint, the simulators need it)
 except ImportError as exc:  # pragma: no cover
     raise ImportError("device sims require numpy: pip install proef[lab-imaging]") from exc
 

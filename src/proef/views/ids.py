@@ -5,7 +5,6 @@ import os
 import re
 from pathlib import Path
 
-from proef.paths import DATA_DIR
 
 
 PROVENANCE_DB = "proef.db"

@@ -5,7 +5,7 @@ pytest.importorskip("rdkit", reason="chemotype grouping is the rdkit backend")
 from proef.benchmark import SCAFFOLD_BACKEND  # noqa: E402
 pytestmark = pytest.mark.skipif(SCAFFOLD_BACKEND != "rdkit", reason="this rdkit build cannot compute Murcko scaffolds")
 
-from proef.series import build_series, chemotype_key, matched_pairs, series_summary
+from proef.series import build_series, matched_pairs, series_summary
 
 B1 = "Cc1ccc(NC(=O)c2ccccc2)cc1"      # acetanilide benzanilide
 B2 = "COc1ccc(NC(=O)c2ccccc2)cc1"     # one O further: same Murcko scaffold
@@ -200,7 +200,6 @@ def test_mechanistic_family_rollup_abstains_when_members_do():
 
 
 def test_family_series_rows_carry_claim_status_in_summary():
-    from proef.series import series_summary
     store, branch, vd, H = _family_chain()
     vd("RB-1", H["RB-1"], "confirmed", 1.0, [0.8, 1.3])
     vd("RB-2", H["RB-2"], "confirmed", 1.5, [1.2, 1.9])

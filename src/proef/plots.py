@@ -6,7 +6,7 @@ the HTML report, and the workbench — anywhere a curve is the answer.
 """
 from __future__ import annotations
 
-from typing import Any, Sequence
+from typing import Sequence
 
 DEFAULT_W, DEFAULT_H = 560, 340
 
@@ -55,7 +55,6 @@ def dose_response_svg(
     ]
     # 95% CI band behind everything else
     if ci and ci[0] is not None and ci[1] is not None and c_hi >= ci[0]:
-        import math
         x0 = X(max(c_lo, ci[0]))
         x1 = X(min(c_hi, ci[1]))
         if x1 > x0:

@@ -11,7 +11,7 @@ import pytest
 
 from proef import citations
 from proef.adapters.databases.chembl_lookup import ChemblLookup
-from proef.adapters.databases.open_targets import QUERY, SEARCH, OpenTargetsAdapter
+from proef.adapters.databases.open_targets import OpenTargetsAdapter
 from proef.adapters.databases.pubmed import PubMedAdapter, parse_efetch
 
 FX = Path(__file__).parent / "fixtures" / "api"

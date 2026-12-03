@@ -71,6 +71,21 @@ class SqliteProvenanceStore:
                     raise
                 time.sleep(0.05)
 
+        # READS use their own connection. On one shared connection a reader sees the rows of a write another thread has
+        # not committed yet (and rolls back); a separate WAL connection only ever sees committed data, and a writer
+        # waiting for the file lock never stalls a reader. An in-memory database cannot be opened twice, so there the
+        # reads share the writer's connection and take its lock instead.
+        if path == ":memory:":
+            self._rconn, self._rlock = self._conn, self._lock
+        else:
+            self._rconn = sqlite3.connect(path, check_same_thread=False, timeout=30)
+            self._rconn.execute("PRAGMA query_only=ON")
+            self._rlock = threading.Lock()
+
+    def _read(self, sql: str, args: tuple = ()) -> list[tuple]:
+        with self._rlock:
+            return self._rconn.execute(sql, args).fetchall()
+
     def append(self, record: ProvenanceRecord) -> ProvenanceRecord:
         with self._lock:
             # one write transaction around "read prev -> insert": without it
@@ -102,32 +117,32 @@ class SqliteProvenanceStore:
         return record
 
     def close(self) -> None:
+        if self._rconn is not self._conn:
+            self._rconn.close()
         self._conn.close()
 
     def lineage(self, artifact_id: str) -> list[ProvenanceRecord]:
-        rows = self._conn.execute(
+        rows = self._read(
             "SELECT payload FROM provenance WHERE artifact_id=? ORDER BY created_at, rowid",
-            (artifact_id,),
-        ).fetchall()
+            (artifact_id,))
         return [ProvenanceRecord.model_validate_json(r[0]) for r in rows]
 
     def branches(self) -> list[str]:
-        rows = self._conn.execute(
-            "SELECT DISTINCT branch_id FROM provenance ORDER BY branch_id").fetchall()
+        rows = self._read(
+            "SELECT DISTINCT branch_id FROM provenance ORDER BY branch_id")
         return [r[0] for r in rows]
 
     def recent_records(self, limit: int = 15) -> list[ProvenanceRecord]:
-        rows = self._conn.execute(
+        rows = self._read(
             "SELECT payload FROM provenance ORDER BY created_at DESC, rowid DESC LIMIT ?",
-            (limit,)).fetchall()
+            (limit,))
         recs = [ProvenanceRecord.model_validate_json(r[0]) for r in rows]
         return list(reversed(recs))
 
     def branch_records(self, branch_id: str) -> list[ProvenanceRecord]:
-        rows = self._conn.execute(
+        rows = self._read(
             "SELECT payload FROM provenance WHERE branch_id=? ORDER BY rowid",
-            (branch_id,),
-        ).fetchall()
+            (branch_id,))
         return [ProvenanceRecord.model_validate_json(r[0]) for r in rows]
 
     def verify_chain(self, branch_id: str | None = None) -> list[dict]:
@@ -150,8 +165,7 @@ class SqliteProvenanceStore:
         if branch_id is not None:
             sql += " WHERE branch_id=?"
             args = (branch_id,)
-        rows = self._conn.execute(
-            sql + " ORDER BY branch_id, rowid", args).fetchall()
+        rows = self._read(sql + " ORDER BY branch_id, rowid", args)
         problems: list[dict] = []
         last_by_branch: dict[str, str | None] = {}
         for rid, br, col_hash, payload in rows:

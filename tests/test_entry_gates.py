@@ -2,7 +2,6 @@ import importlib.util
 import json
 from pathlib import Path
 
-import pytest
 
 STUDY = Path(__file__).parents[1] / "case-studies" / "08-proteinbase-entry"
 

@@ -7,7 +7,6 @@ import pytest
 from proef.adapters.lab.simulator import SimulatorLab
 from proef.adapters.store.sqlite import SqliteProvenanceStore
 from proef.autoloop import CampaignConfig, run_campaign
-from proef.core.contracts import Envelope
 from proef.core.hypothesis import ProblemStatement
 from proef.labselect import (LabRequirement, build_pool, normalize_caps,
                                 select_lab)

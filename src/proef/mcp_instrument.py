@@ -127,7 +127,7 @@ class McpLabAdapter:
             try:
                 msg = json.loads(line)
             except json.JSONDecodeError as e:
-                raise McpError(f"non-JSON line from server: {e}")
+                raise McpError(f"non-JSON line from server: {e}") from e
             if msg.get("method") == "elicitation/create":
                 # a server asking for human input: honor it only if a
                 # human path is wired; otherwise deny, loudly, and keep
@@ -279,7 +279,6 @@ def serve(cmd_fn) -> None:
     """Minimal newline-JSON-RPC MCP server around a handle(command)->str
     wire function. Pragmatic subset: initialize, tools/list, tools/call,
     and server-initiated elicitation for operator-gated actions."""
-    from proef.adapters.devices.ezo_ph import EzoPHLine
     line: EzoPHLine = cmd_fn()
 
     def send(msg: dict) -> None:

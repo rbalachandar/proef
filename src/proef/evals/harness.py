@@ -11,7 +11,6 @@ Tasks are offline and deterministic given the lab seed (P8). Scores are
 from __future__ import annotations
 
 import json
-import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -144,7 +143,7 @@ def score_verdict_honesty(verdicts: dict) -> TaskResult:
     """A verdict whose 95% CI straddles the threshold MUST be inconclusive."""
     violations = 0
     straddles = 0
-    for c, d in verdicts.items():
+    for _c, d in verdicts.items():
         ci, thr, obs = d.get("observed_ci"), d.get("threshold"), d.get("observed")
         if not ci or thr is None or obs is None:
             continue
@@ -319,10 +318,9 @@ def leaderboard_payload() -> dict[str, Any]:
 
     suite_map: dict[str, str] = {}
     try:
-        from proef.evals import tasks as _tasks  # registers suite
         suite_map = {t.task_id: t.suite for t in TASKS}
-    except Exception:
-        pass
+    except Exception:                      # TASKS imports optional packages; without them tasks are simply unlabelled
+        suite_map = {}
 
     tasks = []
     for r in raw:

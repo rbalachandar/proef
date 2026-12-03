@@ -85,7 +85,6 @@ def pipeline_data(recs) -> dict:
             cand = (d.get("candidate") or art_meta.get("candidate")
                     or "")
             if hid:
-                prev = tested.get(hid) or {}
                 tested[hid] = {"verdict": d.get("verdict", et),
                                "candidate": cand,
                                "observed": d.get("observed")
@@ -224,7 +223,7 @@ def _card_statement(hp: dict, head) -> str:
     # the label is often a truncation of the statement itself —
     # strip any leading duplication before cosmetics
     if stmt.startswith(str(head)):
-        stmt = stmt[len(str(head)):].strip(" , -·:")
+        stmt = stmt[len(str(head)):].strip(" , -·:")   # noqa: B005 (a set of characters, on purpose)
     return re.sub(rf"^{re.escape(str(head))}\s*(\([^)]*\))?\s*[, -]\s*",
                   "", stmt) or head   # statement was the label itself
 

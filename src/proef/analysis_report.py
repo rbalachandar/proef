@@ -90,10 +90,10 @@ def plate_section(result: dict) -> list[str]:
                  "<th>95% CI</th><th>fit</th><th>call</th><th>reason</th></tr>")
     for s, c in compounds.items():
         call = calls.get(s)
+        ic50 = c.get("ic50_um") if c.get("ic50_um") is not None else "> range"
         lines.append(
             f"<tr><td>{_esc(s)}</td>"
-            f"<td>{_esc(c.get('ic50_um') if c.get('ic50_um') is not None
-                        else '> range')}</td>"
+            f"<td>{_esc(ic50)}</td>"
             f"<td>{_esc(c['ic50_ci']) if c.get('ic50_ci') else '—'}</td>"
             f"<td title=\"{_esc(c.get('fit_model') or '')}\">"
             f"{_esc(c.get('fit_method'))}"

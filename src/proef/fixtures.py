@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import shutil
 from pathlib import Path
 
 MANIFEST = "manifest.json"
@@ -99,7 +98,6 @@ def verify(study_dir: str | Path) -> tuple[bool, list[str]]:
                 problems.append(f"CHECKSUM MISMATCH: {name}")
             elif spec.get("rows") and raw.count(b"\n") - 1 != spec["rows"]:
                 problems.append(f"ROW COUNT: {name}")
-        src_sha = (doc.get("source") or {}).get("sha256")
         return (not problems), problems
     return False, ["no manifest — run `proef fixtures freeze`"]
 

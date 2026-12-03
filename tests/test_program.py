@@ -1,5 +1,4 @@
 """Program profile tests — the TPP one level above experiments."""
-import json
 
 from proef import program as P
 

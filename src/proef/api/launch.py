@@ -6,6 +6,8 @@ from __future__ import annotations
 from proef.paths import APPROVALS_FILE
 
 import json
+import logging
+import os
 import subprocess
 import sys
 import time
@@ -13,6 +15,8 @@ import uuid
 from pathlib import Path
 
 from proef.paths import CAMPAIGN_DIR, ensure_dirs
+
+log = logging.getLogger(__name__)
 
 
 class LaunchError(Exception):
@@ -87,21 +91,13 @@ def spawn_campaign(doc: dict, program_name: str) -> str | None:
     cfgpath.write_text(json.dumps(cfg, indent=1))
     logf = CAMPAIGN_DIR / f"{cid}.log"
 
-    env = {**__import__("os").environ, "PROEF_PROGRAM": program_name,
-           "PROEF_CAMPAIGN_ID": cid}
-    proc = subprocess.Popen(
-        [sys.executable, "-u", "-m", "proef.cli", "campaign", "auto", str(cfgpath),
-         "--db", "proef.db", "--inbox", str(APPROVALS_FILE),
-         "--yes"],
-        stdout=open(logf, "ab", buffering=0), stderr=subprocess.STDOUT,
-        cwd=str(Path.cwd()), env=env)
-
-    store = __import__("proef.wizard_store",
-                       fromlist=["WizardStore"]).WizardStore()
+    from proef.wizard_store import WizardStore
+    store = WizardStore()
     objective = cfg["problem"]["objective"]
-    store.register_agent(cid, objective, str(logf),
-                         autonomy=cfg.get("autonomy", "act"), pid=proc.pid)
+    # REGISTER FIRST, then start the process: a failed write now means no campaign starts, instead of a running
+    # campaign that no program owns (and that the program's shared lab-run budget would not count)
     try:
+        store.register_agent(cid, objective, str(logf), autonomy=cfg.get("autonomy", "act"), pid=None)
         store.set_campaign_spec(
             cid, objective=objective,
             program_slug=program_cfg._slug(program_name),
@@ -113,13 +109,24 @@ def spawn_campaign(doc: dict, program_name: str) -> str | None:
                                == "agent" else "config"),
             n_candidates=len(cfg.get("hypotheses") or []),
             modality=doc.get("modality") or None)
-    except Exception:
-        pass
-    try:
         program_cfg.link_leaf(program_name, cid, campaign_root=None,
                               question=objective, status="executing")
     except Exception:
-        pass
+        log.exception("campaign %s was not started: its registry rows could not be written", cid)
+        store.delete_experiment(cid)
+        raise
+    env = {**os.environ, "PROEF_PROGRAM": program_name, "PROEF_CAMPAIGN_ID": cid}
+    try:
+        with open(logf, "ab", buffering=0) as out:
+            proc = subprocess.Popen(
+                [sys.executable, "-u", "-m", "proef.cli", "campaign", "auto", str(cfgpath),
+                 "--db", "proef.db", "--inbox", str(APPROVALS_FILE), "--yes"],
+                stdout=out, stderr=subprocess.STDOUT, cwd=str(Path.cwd()), env=env)
+    except OSError:
+        log.exception("campaign %s could not be started", cid)
+        store.delete_experiment(cid)
+        raise
+    store.set_agent_pid(cid, proc.pid)
     idx = campaign_index()
     idx[cid] = {"pid": proc.pid, "autonomy": cfg.get("autonomy", "act"),
                 "objective": objective, "log": str(logf)}

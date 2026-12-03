@@ -216,7 +216,7 @@ def resolve_series_claims(recs, retain_fold: float = RETAIN_FOLD,
     out = []
     for fid, claim in claims.items():
         fold = float(claim.get("retain_fold") or retain_fold)
-        t = math.log10(fold)
+        math.log10(fold)                # domain check: a non-positive fold is a malformed claim and must fail here
         members = [m for m in latest.values() if m.get("family") == fid]
         base = {"family_id": fid, "parent_statement": claim["parent_statement"],
                 "kind": claim["kind"], "retain_fold": fold,

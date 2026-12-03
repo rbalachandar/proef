@@ -3,7 +3,6 @@ on facts (in the pool, declares the assay, is where the campaign runs). The reas
 and never silently fixed, and a hypothesis the campaign's lab cannot serve never reaches it."""
 import json
 
-import pytest
 
 from proef.adapters.lab.simulator import SimulatorLab
 from proef.adapters.store.sqlite import SqliteProvenanceStore

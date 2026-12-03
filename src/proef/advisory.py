@@ -66,7 +66,8 @@ class AdvisoryReviewer:
                 '{"concerns":[{"sample":"...","concern":"...","severity":'
                 '"info|escalate"}]}. Empty list if none.\n\n'
                 + "\n".join(f"{i}: {s}" for i, s in smis)).output["text"]
-            import json, re
+            import json
+            import re
             doc = json.loads(re.search(r"\{.*\}", txt, re.S).group(0))
             return [{"sample": c.get("sample", "?"), "alert": "llm-concern",
                      "note": c.get("concern", "")[:160],

@@ -36,25 +36,37 @@ app.add_middleware(
 _LOCAL_HOSTS = {"localhost", "127.0.0.1", "[::1]", "::1", "testserver"}
 
 
+def _token_user(request: Request, users: dict[str, str]) -> str | None:
+    presented = request.headers.get("x-proef-token") or ""
+    return next((u for t, u in users.items() if hmac.compare_digest(t, presented)), None)
+
+
 @app.middleware("http")
 async def _guard_mutations(request: Request, call_next):
     import os
     from urllib.parse import urlparse
     from fastapi.responses import JSONResponse
     host = (request.headers.get("host") or "").rsplit(":", 1)[0].strip("[]")
-    if host and host not in _LOCAL_HOSTS and \
-            not os.environ.get("PROEF_ALLOW_REMOTE"):
-        return JSONResponse({"detail": "non-local Host refused"}, 403)
+    users = _api_tokens()
+    remote = bool(host) and host not in _LOCAL_HOSTS
+    if remote:
+        # a non-local client is served only when the operator opted in AND tokens are configured: opting in to
+        # remote access with no token would hand an open control surface to the network. A remote client needs the
+        # token to READ as well, because the ledger and results are not public.
+        if not os.environ.get("PROEF_ALLOW_REMOTE"):
+            return JSONResponse({"detail": "non-local Host refused"}, 403)
+        if not users:
+            return JSONResponse({"detail": "remote access requires PROEF_API_TOKEN or PROEF_API_TOKENS"}, 403)
+        who = _token_user(request, users)
+        if who is None:
+            return JSONResponse({"detail": "API token required"}, 401)
+        request.state.user = who
     if request.method in ("POST", "PUT", "PATCH", "DELETE"):
         origin = request.headers.get("origin")
-        if origin and (urlparse(origin).hostname or "") not in _LOCAL_HOSTS:
+        if origin and (urlparse(origin).hostname or "") not in _LOCAL_HOSTS and not remote:
             return JSONResponse({"detail": "cross-origin write refused"}, 403)
-        users = _api_tokens()
         if users:
-            presented = (request.headers.get("x-proef-token")
-                         or request.headers.get("x-bionexus-token") or "")
-            who = next((u for t, u in users.items()
-                        if hmac.compare_digest(t, presented)), None)
+            who = _token_user(request, users)
             if who is None:
                 return JSONResponse({"detail": "API token required"}, 401)
             request.state.user = who

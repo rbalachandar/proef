@@ -12,7 +12,6 @@ import math
 import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
 
 BASE = "https://www.ebi.ac.uk/chembl/api/data/activity.json"
 

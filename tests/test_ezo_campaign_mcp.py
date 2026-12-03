@@ -156,7 +156,6 @@ def test_real_labmcp_server_balance_campaign():
     same gateway campaign with identical governance. Instruments whose
     vocabulary a profile can describe are in; instruments without a
     declared read-only value tool are refused, never guessed."""
-    import shutil
     from proef.labselect import available_instruments
     if not any(e["id"] == "labmcp-mettler-toledo" and e["installed"]
                for e in available_instruments()):

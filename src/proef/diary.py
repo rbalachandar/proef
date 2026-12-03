@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import html as _html
 import time
-import json
 from pathlib import Path
 from typing import Any
 

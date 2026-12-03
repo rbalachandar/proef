@@ -7,7 +7,10 @@ registered by the operator, not by agents.
 from __future__ import annotations
 
 import fnmatch
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
+
+if TYPE_CHECKING:
+    from proef.core.contracts import AssayResult
 
 from proef.core.contracts import ProtocolSubmission
 
@@ -277,7 +280,7 @@ class LabGateway:
                               + "; ".join(f"{f['sample']}: {f['alert']}"
                                           for f in adv["flags"][:2]))
         run_id = self.lab.submit_protocol(protocol)
-        from proef.core.contracts import EventType, InstrumentInfo
+        from proef.core.contracts import EventType
         from proef.core.interfaces import record_for
 
         samples = [s for s in protocol.samples if not s.sample_id.startswith("ctrl")]

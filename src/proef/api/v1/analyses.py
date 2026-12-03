@@ -16,7 +16,7 @@ from fastapi.responses import HTMLResponse, Response
 from proef import analysis_store as store
 from proef import experiment_analysis as EA
 from proef.api.v1 import schemas as S
-from proef.api.v1.deps import who
+from proef.api.v1.deps import read_upload, who
 from proef.core.contracts import Actor, ActorKind, Envelope, EventType
 from proef.core.contracts.analysis import (AnalysisState, DispositionAction,
                                               HumanDisposition)
@@ -189,7 +189,7 @@ def list_analyses() -> list[S.AnalysisSummary]:
 
 
 @router.post("", response_model=S.AnalysisView)
-async def create_analysis(request: Request, file: UploadFile = File(...),
+def create_analysis(request: Request, file: UploadFile = File(...),
                           layout: UploadFile | None = File(None),
                           profile: str = Form("auto")) -> S.AnalysisView:
     """Store the file (bound by digest), detect what it is: a dose-response plate, or a table of measurements
@@ -197,8 +197,8 @@ async def create_analysis(request: Request, file: UploadFile = File(...),
     store.ensure_tables()
     aid = f"an-{uuid.uuid4().hex[:8]}"
     try:
-        src = store.store_artifact(aid, "source", file.filename or "upload", await file.read())
-        lay = (store.store_artifact(aid, "layout", layout.filename, await layout.read())
+        src = store.store_artifact(aid, "source", file.filename or "upload", read_upload(file))
+        lay = (store.store_artifact(aid, "layout", layout.filename, read_upload(layout))
                if layout is not None and layout.filename else None)
     except ValueError as exc:
         raise _problem(422, "rejected-upload", "File rejected", str(exc)) from None

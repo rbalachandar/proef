@@ -122,7 +122,6 @@ def _client(tmp_path, monkeypatch):
 
 
 def test_a_campaign_can_be_paused_and_resumed_and_both_are_sealed(tmp_path, monkeypatch):
-    from proef.adapters.lab.simulator import SimulatorLab
     from proef.wizard_store import WizardStore
     from tests.test_plan_gate import PlanDecision, _run
     report, recs = _run(tmp_path, lambda plan, pid: PlanDecision(approved=True, by="kim"))

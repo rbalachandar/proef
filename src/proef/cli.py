@@ -6,6 +6,11 @@
 """
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from proef.autoloop import CampaignConfig
+
 from proef.paths import APPROVALS_FILE
 
 import argparse
@@ -372,7 +377,7 @@ def cmd_watch(args: argparse.Namespace) -> int:
     return 0
 
 
-def _campaign_from_doc(cfg_doc: dict) -> "CampaignConfig":
+def _campaign_from_doc(cfg_doc: dict) -> CampaignConfig:
     from proef.autoloop import CampaignConfig, ResourceBudget
     from proef.core.hypothesis import Constraint, ProblemStatement
 
@@ -568,7 +573,6 @@ def cmd_sandboxd(args: argparse.Namespace) -> int:
 
 def cmd_eval(args: argparse.Namespace) -> int:
     import time as _t
-    from proef.evals import tasks as _tasks          # registers suite
     from proef.evals.harness import TASKS, PASS_THRESHOLD
 
     suites = None
@@ -793,8 +797,8 @@ def cmd_materials_run(args: argparse.Namespace) -> int:
                                     status="verdict_recorded" if
                                     rep["verdict"] == "validated" else
                                     "failed")
-        except Exception:
-            pass
+        except Exception as exc:     # the report is still printed; say plainly that the program link was not recorded
+            print(f"warning: could not attach this run to program {_doc['program']!r}: {exc}", file=sys.stderr)
     print(_json.dumps({"problem": rep["problem_id"],
                        "verdict": rep["verdict"],
                        "best": rep["best"]}, indent=1))

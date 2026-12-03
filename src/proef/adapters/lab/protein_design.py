@@ -23,15 +23,10 @@ this adapter executes it; Proef's verdict machinery scores the results.
 from __future__ import annotations
 
 import random
-import random
 import tempfile
 from pathlib import Path
 from typing import Any
 
-from proef.core.contracts.models import (
-    AssayResult, Envelope, InstrumentInfo, Measurement, ProtocolSubmission,
-    QCInfo, RunStatus,
-)
 
 
 class ProteinDesignLabAdapter:

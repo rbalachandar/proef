@@ -166,7 +166,6 @@ def test_an_exhausted_budget_skips_the_critic_and_the_replan_and_the_campaign_go
 # ---- the operator's cap reaches the engine (the replan and modality lesson) ----
 
 def test_the_programs_model_call_cap_reaches_the_engine_and_a_tree_shares_it():
-    from proef.api import v1 as _v1
     from proef.api.launch import build_cfg
     from proef.api.v1 import schemas as S
     from proef.api.v1.programs import campaign_doc

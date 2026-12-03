@@ -2,7 +2,7 @@
 never to crashes or false confidence."""
 import pytest
 
-from proef.core.contracts import Envelope, ToolInvocation
+from proef.core.contracts import Envelope
 from proef.core.interfaces import system_actor
 from proef.labread import read_plate, sanitize_label
 
@@ -87,8 +87,6 @@ def test_empty_and_partial_plates_honest(tmp_path):
 
 
 def test_reproduce_roundtrip(tmp_path):
-    import shutil
-    from pathlib import Path
     from proef.adapters.lab.simulator import SimulatorLab
     from proef.adapters.store.sqlite import SqliteProvenanceStore
     from proef.autoloop import CampaignConfig, run_campaign

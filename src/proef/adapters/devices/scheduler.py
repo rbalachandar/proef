@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import json
 import urllib.request
-from typing import Any, Protocol
+from typing import Protocol
 
 
 class SchedulerTransport(Protocol):

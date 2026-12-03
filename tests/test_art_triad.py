@@ -1,6 +1,5 @@
 """The Anthropic-ART-inspired trio: graveyard read-model, taste
 distillation, and the sweep fan-out harness."""
-from pathlib import Path
 
 from proef.adapters.lab.simulator import SimulatorLab
 from proef.adapters.store.sqlite import SqliteProvenanceStore

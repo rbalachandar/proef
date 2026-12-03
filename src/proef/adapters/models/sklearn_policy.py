@@ -5,7 +5,6 @@ fingerprints (radius 2) + Random Forest. This is the row a real model must beat.
 """
 from __future__ import annotations
 
-import math
 
 
 class MorganFingerprintRF:

@@ -23,12 +23,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import time
 import uuid
 from pathlib import Path
-from typing import Any
 
 from proef.adapters.bio.tox_alerts import durc_screen
+
+log = logging.getLogger(__name__)
 
 HALT_FILE = Path(".data/HALT")
 HALT_HISTORY = Path(".data/HALT-history.json")
@@ -94,8 +96,17 @@ class HaltSwitch:
         hist: list = []
         try:
             hist = json.loads(self.history_path.read_text())
-        except Exception:
-            pass
+        except FileNotFoundError:
+            pass                                   # the first halt ever cleared: no history yet
+        except (OSError, ValueError):
+            # an unreadable history is kept aside, not overwritten: a halt that leaves no trace once lifted would hide
+            # exactly the episode an audit needs to see
+            log.warning("halt history %s is unreadable; keeping it as .corrupt and starting a new one",
+                        self.history_path, exc_info=True)
+            try:
+                self.history_path.replace(self.history_path.with_suffix(".corrupt"))
+            except OSError:
+                log.warning("could not set the unreadable halt history aside", exc_info=True)
         # the history file has its OWN parent directory (a custom halt path with the default history path puts them in different places); create the one we write to
         self.history_path.parent.mkdir(parents=True, exist_ok=True)
         self.history_path.write_text(

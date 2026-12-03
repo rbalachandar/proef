@@ -1,14 +1,12 @@
 import json
 import math
 
-import pytest
 
 from proef.adapters.lab.simulator import SimulatorLab
 from proef.adapters.models.openai_compat import OpenAICompatProvider
 from proef.adapters.sandbox.local import LocalSandbox
 from proef.adapters.store.sqlite import SqliteProvenanceStore
 from proef.core.contracts import (
-    Actor,
     Envelope,
     EventType,
     ProtocolOp,
@@ -20,7 +18,6 @@ from proef.core.contracts import (
     ToolInvocation,
 )
 from proef.core.interfaces import system_actor
-from proef.core.registry import Registry
 from proef.core.safety import (
     ForbiddenComboRule,
     LabGateway,
@@ -28,7 +25,7 @@ from proef.core.safety import (
     MaxStepsRule,
     SafetyEngine,
 )
-from proef.core.workflow import HypothesisTournament, StageGraph, TournamentConfig
+from proef.core.workflow import HypothesisTournament, TournamentConfig
 
 BRANCH = "b-test"
 
@@ -300,7 +297,6 @@ def test_method_recall_and_surrogate_prior():
     """Surrogate prior: heterogeneous predicted values steer selection
     (lower predicted wins under a min-gate); the method-recall eval task
     recovers the seeded true actives deterministically."""
-    from proef.adapters.lab.simulator import SimulatorLab
     from proef.evals import tasks as eval_tasks
     from proef.evals.harness import run_offline_campaign
     from pathlib import Path

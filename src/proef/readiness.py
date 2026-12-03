@@ -26,7 +26,6 @@ from proef.experiment import (
     ExperimentDefinition,
     ReadoutCapability,
 )
-from proef.kinetic import InteinPairConfig, check_intein_pair
 
 
 class ReviewVerdict(str, Enum):

@@ -1,11 +1,9 @@
 """Censored dose-response: a plate whose transition lies outside the
 measurable window must yield an EXPLICIT abstention — never a silent
 'tested' (implicit claim) and never a floor-pinned number dressed as IC50."""
-import pytest
 
 from proef.adapters.store.sqlite import SqliteProvenanceStore
-from proef.core.hypothesis import (HypothesisTracker, ProblemStatement,
-                                      SuccessCriteria)
+from proef.core.hypothesis import (HypothesisTracker, SuccessCriteria)
 from proef.core.interfaces import system_actor
 from proef.labread import analyze_records
 from proef.watch import AutoAnalysisAgent, LabEvent
@@ -38,7 +36,6 @@ def test_censored_plate_abstains_explicitly(tmp_path):
     """watch.handle: right- OR left-censored -> status inconclusive,
     recorded as a verdict (hypothesis_inconclusive) with the censoring
     reason in derivation.method."""
-    from proef.labread import PlateResult
     import csv
 
     db = str(tmp_path / "p.db")

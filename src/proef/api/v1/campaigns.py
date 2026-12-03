@@ -14,7 +14,7 @@ from proef import views
 from proef.api.v1 import schemas as S
 from proef.api.v1.deps import who
 from proef.views import ids as _ids
-from proef.views.experiment import _branch_records, _problem_id
+from proef.views.experiment import _branch_records
 from proef.views.ids import row_status
 from proef.wizard_store import WizardStore
 
@@ -645,7 +645,6 @@ def get_curves(eid: str, hid: str) -> S.CurveSet:
     """The recorded dose–response data behind a verdict: every plate point,
     the fit with its interval, and the plate's QC: so a scientist can LOOK at
     the evidence, not only read the number."""
-    import math
 
     from proef.fitting import hill_fit, hill_response
     from proef.labread import read_plate

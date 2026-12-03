@@ -8,7 +8,6 @@ gateway is the only path to the lab.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 from typing import Any, Callable
 
 from proef.core.contracts import Envelope, EventType, ProtocolOp, \
@@ -347,7 +346,6 @@ class AgentToolkit:
     def _tool_results(self, run_id: str) -> dict:
         if run_id not in self._runs:
             return {"status": "unknown_run", "run_id": run_id}
-        protocol = self._runs[run_id]
         result = self.gateway.results(
             Envelope(experiment_branch_id=self.branch), run_id)
         measurements = [

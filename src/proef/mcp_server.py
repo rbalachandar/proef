@@ -259,7 +259,6 @@ def _version() -> str:
 
 def serve(stdin: Any = None, stdout: Any = None) -> None:  # pragma: no cover
     """Newline-delimited JSON-RPC loop over stdio."""
-    import os
 
     stdin = stdin or sys.stdin
     stdout = stdout or sys.stdout

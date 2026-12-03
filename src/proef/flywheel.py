@@ -15,41 +15,50 @@ from __future__ import annotations
 
 import sqlite3
 import threading
+
 import time
 from typing import Any
+
+from proef.sqlite_util import Rows, connect, locked_rows, migrate
+
+
+def _m1_outcomes(conn: sqlite3.Connection) -> None:
+    conn.execute(
+        """CREATE TABLE IF NOT EXISTS outcomes (
+            ts REAL NOT NULL,
+            problem_id TEXT,
+            candidate TEXT NOT NULL,
+            family TEXT,
+            assay TEXT,
+            outcome TEXT NOT NULL,
+            observed REAL,
+            ci_low REAL,
+            ci_high REAL
+        )""")
+
+
+def _m2_threshold_and_evidence(conn: sqlite3.Connection) -> None:
+    """Stores made before these columns existed get them; a store that already has them is left alone."""
+    have = {r[1] for r in conn.execute("PRAGMA table_info(outcomes)")}
+    for col, decl in (("threshold", "REAL"), ("evidence_run", "TEXT")):
+        if col not in have:
+            conn.execute(f"ALTER TABLE outcomes ADD COLUMN {col} {decl}")
+
+
+MIGRATIONS = [_m1_outcomes, _m2_threshold_and_evidence]
 
 
 class Flywheel:
     def __init__(self, path: str | None = ".data/flywheel.db"):
-        self._lock = threading.Lock()
+        self._lock = threading.RLock()
         if path is None:
             self._conn = None
             return
         import os
         if os.path.dirname(path):
             os.makedirs(os.path.dirname(path), exist_ok=True)
-        self._conn = sqlite3.connect(path, check_same_thread=False)
-        if True:
-            self._conn.execute(
-                """CREATE TABLE IF NOT EXISTS outcomes (
-                    ts REAL NOT NULL,
-                    problem_id TEXT,
-                    candidate TEXT NOT NULL,
-                    family TEXT,
-                    assay TEXT,
-                    outcome TEXT NOT NULL,
-                    observed REAL,
-                    ci_low REAL,
-                    ci_high REAL,
-                    threshold REAL,
-                    evidence_run TEXT
-                )""")
-            for col in ("threshold REAL", "evidence_run TEXT"):
-                try:      # migrate pre-existing stores
-                    self._conn.execute(f"ALTER TABLE outcomes ADD COLUMN {col}")
-                except sqlite3.OperationalError:
-                    pass
-            self._conn.commit()
+        self._conn = connect(path)
+        migrate(self._conn, MIGRATIONS)
 
     # -- write side -----------------------------------------------------------
 
@@ -71,6 +80,9 @@ class Flywheel:
 
     # -- read side --------------------------------------------------------------
 
+    def _read(self, sql: str, args: tuple = ()) -> Rows:
+        return locked_rows(self._conn, self._lock, sql, args)
+
     def negative_summary(self, problem_id: str | None = None,
                          limit: int = 20) -> list[dict[str, Any]]:
         q = ("SELECT candidate, family, assay, outcome, observed, ts, "
@@ -82,7 +94,7 @@ class Flywheel:
             args.append(problem_id)
         q += " ORDER BY ts DESC LIMIT ?"
         args.append(limit)
-        rows = self._conn.execute(q, args).fetchall()
+        rows = self._read(q, args).fetchall()
         return [{"candidate": c, "family": f, "assay": a, "outcome": o,
                  "observed": obs, "ts": ts, "ci_low": clo, "ci_high": chi,
                  "threshold": thr, "evidence_run": run}
@@ -93,7 +105,7 @@ class Flywheel:
         this mechanistic family? Neutral (1.0) when unseen."""
         if self._conn is None or not family:
             return 1.0
-        rows = self._conn.execute(
+        rows = self._read(
             "SELECT outcome, COUNT(*) FROM outcomes WHERE family=? "
             "GROUP BY outcome", (family,)).fetchall()
         counts = dict(rows)

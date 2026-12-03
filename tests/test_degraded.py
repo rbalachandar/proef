@@ -1,5 +1,4 @@
 """A campaign whose model calls failed says so (the engine carries on with fallbacks, so it did not run as configured)."""
-import json
 
 import pytest
 
@@ -8,7 +7,6 @@ from proef.adapters.lab.simulator import SimulatorLab
 from proef.adapters.store.sqlite import SqliteProvenanceStore
 from proef.audit import audit_campaign
 from proef.autoloop import CampaignConfig, ResourceBudget, run_campaign
-from proef.core.contracts import ToolResult
 from proef.core.hypothesis import Constraint, ProblemStatement
 from proef.flywheel import Flywheel
 

@@ -9,7 +9,6 @@ network or the data isn't there — the fallback is always labeled.
 from __future__ import annotations
 
 import json
-import math
 import urllib.parse
 import urllib.request
 from dataclasses import asdict, dataclass

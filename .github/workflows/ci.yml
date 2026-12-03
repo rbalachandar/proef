@@ -17,6 +17,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint:  # ruff (errors, bugbear, async, security) + the oldest Python the package declares must still parse every file
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.10" }
+      - run: python -m compileall -q src      # a 3.12-only f-string once passed CI because CI only ran 3.12
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install ruff && ruff check src tests scripts
+
   core:  # P1: fast, dependency-light, no network
     runs-on: ubuntu-latest
     steps:

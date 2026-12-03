@@ -8,6 +8,9 @@ install:            ## python package + web deps (in ./.venv — make targets us
 	.venv/bin/pip install -e ".[api]" pytest
 	cd web && npm install
 
+lint:               ## ruff: errors, bugbear, async, security (config in pyproject.toml)
+	$(PY) -m ruff check src tests scripts
+
 test:               ## fast tier, in parallel (skips the slow campaign and replay tests)
 	$(PY) -m pytest tests/ -q -n auto --dist loadscope -m "not slow"
 

@@ -18,8 +18,7 @@ from pathlib import Path
 
 from proef.assays.properties import read_property_sweep
 from proef.assays.simulate import simulate_property_sweep
-from proef.core.contracts import (Envelope, EventType, Artifact,
-                                     ArtifactKind)
+from proef.core.contracts import (Envelope, EventType)
 from proef.core.interfaces import record_for, system_actor
 
 

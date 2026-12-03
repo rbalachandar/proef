@@ -1,7 +1,6 @@
 """ProteinDesignLabAdapter — protein binder design through Proef's
 hypothesis pipeline. All quality-passing designs become hypotheses;
 budget constrains screening, not proposing."""
-import pytest
 
 from proef.adapters.lab.protein_design import ProteinDesignLabAdapter
 from proef.core.hypothesis import Constraint, HypothesisTracker, ProblemStatement

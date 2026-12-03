@@ -17,7 +17,8 @@ Requires Docker on the host; no Python docker SDK needed (stdlib subprocess).
 """
 from __future__ import annotations
 
-import json
+import logging
+
 import subprocess
 import uuid
 from typing import Any
@@ -25,6 +26,8 @@ from typing import Any
 from proef.core.contracts import EventType, Envelope
 from proef.core.interfaces import ProvenanceStore, record_for
 
+
+log = logging.getLogger(__name__)
 
 class DockerRunner:
     """Subprocess wrapper around the docker CLI (injectable in tests)."""
@@ -116,7 +119,7 @@ class DockerSandbox:
                 "--cap-drop", "ALL",
                 "--security-opt", "no-new-privileges"]
         if self.read_only:
-            args += ["--read-only", "--tmpfs", "/tmp"]
+            args += ["--read-only", "--tmpfs", "/tmp"]   # noqa: S108 (a path inside the container)
         if self.user:
             args += ["--user", self.user]
         # options MUST precede the image: anything after it is the container
@@ -204,8 +207,8 @@ class DockerSandbox:
         for tag in self.snapshots:
             try:
                 self.runner.run("rmi", tag)
-            except Exception:
-                pass
+            except Exception:                       # cleanup is best effort: an image that is gone or in use is not an error
+                log.debug("could not remove the snapshot image %s", tag, exc_info=True)
 
     # -- provenance --------------------------------------------------------
 

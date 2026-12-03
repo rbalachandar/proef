@@ -2,7 +2,6 @@
 trusted), and real campaigns run every way the engine can be driven must audit clean."""
 from types import SimpleNamespace as NS
 
-import pytest
 
 from proef.audit import audit_campaign
 

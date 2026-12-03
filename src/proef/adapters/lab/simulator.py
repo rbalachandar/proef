@@ -255,7 +255,6 @@ class SimulatorLab:
 
     def export_state(self) -> dict:
         """JSON-safe snapshot of everything a fetch depends on."""
-        from proef.core.contracts import ProtocolSubmission as _PS
         return {
             "seed": self.seed, "replicates": self.replicates,
             "interference_rate": self.interference_rate,

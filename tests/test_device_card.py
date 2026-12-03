@@ -1,5 +1,5 @@
 """Device card tests — structured capabilities + operator knowledge."""
-from proef.core.device_card import (DeviceCard, builtin_card, load_card,
+from proef.core.device_card import (builtin_card, load_card,
                                        save_operator_tags, to_agent_text)
 
 

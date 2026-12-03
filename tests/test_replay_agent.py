@@ -1,6 +1,5 @@
 """Phase 4A of docs/LLM-ORCHESTRATION.md: a model's answers are sealed in the ledger, and an agent campaign replays from them. The
 model is never asked, re-plans and follow-ups reproduce, and any deviation from the original is reported."""
-import json
 
 import pytest
 

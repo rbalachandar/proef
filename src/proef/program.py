@@ -9,9 +9,12 @@ poster on the wall.
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 
 from proef.tpp import CriterionPhase, standard_small_molecule_tpp
+
+log = logging.getLogger(__name__)
 
 PATH = Path(".data/program.json")
 
@@ -248,8 +251,8 @@ def load() -> dict:
         try:
             doc = {**DEFAULT, **json.loads(PATH.read_text())}
             return doc
-        except Exception:
-            pass
+        except (OSError, ValueError):
+            log.warning("%s is unreadable; using the default program settings", PATH, exc_info=True)
     return dict(DEFAULT)
 
 

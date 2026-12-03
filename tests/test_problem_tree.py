@@ -143,7 +143,6 @@ def test_synthesis_deterministic_and_gated():
 
 def test_k_schedule_per_round():
     """k may be a per-round schedule: screen wide, then narrow."""
-    import sys
     from proef.autoloop import run_campaign, CampaignConfig
     from proef.core.hypothesis import Constraint, ProblemStatement
     from proef.adapters.lab.simulator import SimulatorLab
@@ -205,7 +204,7 @@ def test_biologics_pack_end_to_end():
     # simpler: re-run through the SafetyEngine directly for the refusal
     from proef.core.safety import SafetyEngine
     from proef.core.contracts import (
-        ProtocolSubmission, ProtocolStep, ProtocolOp, SampleSpec, Envelope)
+        ProtocolSubmission, ProtocolStep, ProtocolOp, Envelope)
     proto = ProtocolSubmission(
         envelope=Envelope(experiment_branch_id="bio-gate"),
         title="biologic construct", assay_type="binding",
@@ -282,7 +281,7 @@ def test_recursive_decompose_multilevel():
     A model that cannot answer the refinement prompt leaves it flat."""
     import json
 
-    from proef.problem_tree import (ProblemTree, TreeLimits,
+    from proef.problem_tree import (TreeLimits,
                                        decompose_with_agent)
 
     class SplittingModel:

@@ -21,7 +21,7 @@ from typing import Any, Callable
 
 from proef.core.contracts import ToolInvocation
 from proef.core.hypothesis import (
-    Constraint, Hypothesis, HypothesisTracker, ProblemStatement, SuccessCriteria,
+    Hypothesis, HypothesisTracker, ProblemStatement, SuccessCriteria,
 )
 from proef.core.interfaces import record_for
 from proef.protocol_design import sanitize_protocol

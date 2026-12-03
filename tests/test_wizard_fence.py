@@ -1,7 +1,6 @@
 """S-T5 completion: wizard fence — uploads must carry device identity and
 match declared instruments; readiness vetoes capabilities the fence's
 instruments do not declare."""
-import tempfile
 from pathlib import Path
 
 import pytest

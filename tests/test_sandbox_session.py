@@ -190,7 +190,6 @@ def test_sandbox_receipt_read_model():
     assert info and info["type"] == "local" and info["execs"] >= 1
     assert info["destroyed"] and info["policy"] == {}
     # an ordinary chain without sandboxes renders nothing
-    from proef.core.hypothesis import ProblemStatement
     assert _sandbox_summary(store.branch_records("nonexistent")) is None
 
 

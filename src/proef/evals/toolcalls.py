@@ -10,7 +10,7 @@ import json
 import tempfile
 from pathlib import Path
 
-from proef.evals.harness import PASS_THRESHOLD, TaskResult, register
+from proef.evals.harness import TaskResult, register
 
 GATE_UM = 20.0
 

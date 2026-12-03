@@ -15,7 +15,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 
 from proef.api.v1 import schemas as S
 from proef.api.v1.campaigns import _load
-from proef.api.v1.deps import who
+from proef.api.v1.deps import read_upload, who
 from proef.core.contracts import Actor, ActorKind, Envelope, EventType
 from proef.core.interfaces import record_for
 
@@ -90,7 +90,7 @@ def _preview(info, filename: str) -> S.ResultsPreview:
 
 
 @router.post("/{eid}/results", response_model=S.ResultsPreview | S.ResultsOutcome)
-async def submit_results(eid: str, request: Request, file: UploadFile = File(...),
+def submit_results(eid: str, request: Request, file: UploadFile = File(...),
                          origin: str = Form("measured"), dry_run: bool = Form(True),
                          max_response: float | None = Form(None)):
     """dry_run=true (default): show which open hypotheses this plate would be judged against.
@@ -98,7 +98,7 @@ async def submit_results(eid: str, request: Request, file: UploadFile = File(...
     if origin not in MEASURED:
         raise _problem(422, "proxy-evidence", "Only measured or historical data can judge a hypothesis",
                        f"'{origin}' data stays in Analyze; it cannot produce a campaign verdict.")
-    data = await file.read()
+    data = read_upload(file)
     name = file.filename or "upload.csv"
     info = _inspect(eid, data, name, max_response)
     prev = _preview(info, name)

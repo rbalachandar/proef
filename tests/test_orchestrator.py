@@ -99,7 +99,6 @@ class OModel(F.Model):
 
 
 def _orch_run(tmp_path, script, **kw):
-    import proef.autoloop as al
     size = kw.pop("size", 3)          # compounds proposed: most of these tests are about the orchestrator, the halt or the clock, not about which compounds abstain
     store_model = OModel(F._answer, script)
     store_model.n = size

@@ -4,7 +4,6 @@ Implemented lazily so the module imports cleanly without rdkit installed.
 """
 from __future__ import annotations
 
-from typing import Any
 
 from proef.core.contracts import ToolInvocation, ToolName, ToolResult
 

@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from proef.anchor import merkle_root, store_hashes
+from proef.anchor import merkle_root
 from proef.eln import branch_to_rows, export_eln
 from proef.adapters.store.sqlite import SqliteProvenanceStore
 from proef.core.contracts import Envelope, EventType

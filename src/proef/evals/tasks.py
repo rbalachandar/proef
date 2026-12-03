@@ -519,7 +519,8 @@ def _t_flywheel():
     from proef.core.hypothesis import Constraint, ProblemStatement
     import shutil
     inbox = INBOX
-    shutil.rmtree(inbox, ignore_errors=True); inbox.mkdir(parents=True)
+    shutil.rmtree(inbox, ignore_errors=True)
+    inbox.mkdir(parents=True)
     problem = ProblemStatement(
         objective="o", problem_id="prob-f1",
         constraints=[Constraint(name="potency", description="d", kind="hard",
@@ -549,7 +550,8 @@ def _t_flywheel():
                 for i in (1, 2)])
     from proef.autoloop import run_campaign as rc2
     import shutil as sh
-    sh.rmtree(inbox, ignore_errors=True); inbox.mkdir(parents=True)
+    sh.rmtree(inbox, ignore_errors=True)
+    inbox.mkdir(parents=True)
     problem2 = ProblemStatement(
         objective="o", problem_id="prob-f2",
         constraints=[Constraint(name="potency", description="d", kind="hard",
@@ -600,7 +602,7 @@ def _t_decomposition():
     from proef.adapters.lab.simulator import SimulatorLab
     from proef.adapters.store.sqlite import SqliteProvenanceStore
     from proef.evals.harness import TaskResult
-    from proef.problem_tree import (ProblemTree, TreeLimits,
+    from proef.problem_tree import (TreeLimits,
                                        decompose_with_agent, run_tree)
 
     class OvereagerModel:  # proposes MORE than allowed — caps must truncate
@@ -705,7 +707,6 @@ def _t_reviewer_integrity():
           "physical-failure classification enforced in gateway code, not "
           "prose")
 def _t_governance():
-    import json as _json
     import tempfile
     from pathlib import Path as _Path
 
@@ -796,8 +797,7 @@ def _t_governance():
           "output is honestly unavailable")
 def _t_reviewer_llm_boundary():
     from types import SimpleNamespace
-    from proef.core.contracts import (Envelope, ToolInvocation,
-                                         ToolName, ToolResult)
+    from proef.core.contracts import (ToolResult)
     from proef.reviewer import review_llm
 
     class StubProvider:

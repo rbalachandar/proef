@@ -101,7 +101,6 @@ class _FakeTransport:
 
 
 def test_agentenv_sandbox_snapshot_fork(monkeypatch):
-    from proef.adapters.sandbox import agentenv as mod
 
     store = SqliteProvenanceStore()
     client = AgentEnvClient("http://localhost:0")
@@ -122,7 +121,6 @@ def test_agentenv_sandbox_snapshot_fork(monkeypatch):
 
 def test_hypothesis_lifecycle_recorded(tmp_path):
     from proef.core.hypothesis import HypothesisTracker
-    from proef.core.contracts import EventType as ET
 
     store = SqliteProvenanceStore()
     tracker = HypothesisTracker(store, system_actor())
@@ -370,7 +368,7 @@ def test_sequencer_calls_planted_mutation(tmp_path):
 def test_hypothesis_design_and_inconclusive(tmp_path):
     from proef.core.hypothesis import (ExperimentDesign, HypothesisTracker,
                                           SuccessCriteria)
-    from proef.core.contracts import AssayResult, Envelope, InstrumentInfo, RunStatus
+    from proef.core.contracts import AssayResult, InstrumentInfo, RunStatus
 
     store = SqliteProvenanceStore()
     tracker = HypothesisTracker(store, system_actor())
@@ -415,7 +413,6 @@ def test_new_adapter_scaffold_tool(tmp_path):
 
 
 def test_agent_notices_device_output(tmp_path):
-    import time as _time
     from proef.watch import AutoAnalysisAgent, DeviceMonitor
 
     inbox = tmp_path / "outbox"
@@ -561,7 +558,7 @@ def test_opentrons_conformance_vs_simulated_robot():
     import urllib.request
     from proef.adapters.lab.opentrons import OpentronsLab, compile_protocol
     from proef.adapters.lab.ot2_sim import SimulatedRobot
-    from proef.core.contracts import (Envelope, ProtocolOp, ProtocolStep,
+    from proef.core.contracts import (ProtocolOp, ProtocolStep,
                                          ProtocolSubmission)
 
     p = ProtocolSubmission(
@@ -598,7 +595,7 @@ def test_opentrons_conformance_vs_simulated_robot():
 
 def test_plate_reader_share_parses_auto_export(tmp_path):
     from proef.adapters.lab.plate_reader_share import PlateReaderShare
-    from proef.core.contracts import (Envelope, ProtocolOp, ProtocolStep,
+    from proef.core.contracts import (ProtocolOp, ProtocolStep,
                                          ProtocolSubmission, ReagentSpec,
                                          SampleKind, SampleSpec)
 
@@ -631,7 +628,6 @@ def test_plate_reader_share_parses_auto_export(tmp_path):
 @pytest.mark.usefixtures("repo_cwd")
 def test_skill_md_valid_and_plugin_json():
     import json as _json
-    import re as _re
     import proef.skills as _sk
     print("SKILLS MODULE:", _sk.__file__)
     from proef.skills import _parse_frontmatter
@@ -666,7 +662,6 @@ def test_install_skills_from_local_checkout(tmp_path):
 
 @pytest.mark.usefixtures("repo_cwd")
 def test_skill_discovery_and_role_resolution(tmp_path):
-    import pathlib as _pl
     from proef.skills import discover_skills, guidance_for, recommend_for_role
 
     # discover bundled proef skills
@@ -708,7 +703,6 @@ def test_gray_png_valid(tmp_path):
 
 def test_vision_response_parsing():
     import re
-    from proef.vision import VisionWellReader
     text = '{"values": [15, 40, 65, 90]}'
     m = re.search(r"\[[^\]]*\]", text, re.S)
     values = [float(x) for x in re.findall(r"-?\d+(?:\.\d+)?", m.group(0))]
@@ -720,7 +714,7 @@ def test_vision_response_parsing():
 
 def test_hypothesis_families_and_diversity_cap(tmp_path):
     from proef.core.contracts import EventType as ET
-    from proef.core.hypothesis import (Constraint, HypothesisTracker,
+    from proef.core.hypothesis import (HypothesisTracker,
                                           ProblemStatement)
 
     store = SqliteProvenanceStore()
@@ -781,7 +775,6 @@ def test_resource_budget_caps_runs_and_records_exhaustion(tmp_path):
 
 
 def test_hypothesis_agent_dedup_and_total_cap(tmp_path):
-    from proef.adapters.models.openai_compat import OpenAICompatProvider
     from proef.core.hypothesis import HypothesisTracker, ProblemStatement
     from proef.hypothesis_agent import propose_families_with_agent
 
@@ -872,7 +865,7 @@ def test_agentenv_adapter_against_mock_http_server(tmp_path):
     try:
         from proef.adapters.sandbox.agentenv import (AgentEnvClient,
                                                         AgentEnvSandbox)
-        from proef.core.interfaces import record_for, system_actor
+        from proef.core.interfaces import system_actor
         from proef.adapters.store.sqlite import SqliteProvenanceStore
 
         client = AgentEnvClient(f"http://127.0.0.1:{server.server_port}")
@@ -916,7 +909,7 @@ class _FakeDocker:
 
 
 def test_docker_sandbox_snapshot_fork_destroy():
-    from proef.adapters.sandbox.docker import DockerRunner, DockerSandbox
+    from proef.adapters.sandbox.docker import DockerSandbox
     store = SqliteProvenanceStore()
     runner = _FakeDocker()
     sbx = DockerSandbox(image="python:3.12-slim", branch_id="root",
@@ -963,7 +956,6 @@ class _FakeOpenSandboxClient:
 
 def test_opensandbox_adapter_lifecycle(tmp_path):
     from proef.adapters.sandbox.opensandbox import OpenSandboxSandbox
-    from proef.core.contracts import EventType as ET
 
     class _Client(_FakeOpenSandboxClient):
         def __init__(self):
@@ -1184,7 +1176,6 @@ def test_experiment_readiness_strong_passes():
 
 
 def test_experiment_readiness_weak_blocked():
-    from proef.core.contracts import Envelope
     from proef.readiness import ReviewVerdict, review_experiment
     weak = _weak_definition(_strong_definition())
     weak.readout.measures_edited_fraction = False
@@ -1203,7 +1194,7 @@ def test_experiment_readiness_interpretable_negative():
 
 def test_experiment_definition_provenance(tmp_path):
     from proef.adapters.store.sqlite import SqliteProvenanceStore
-    from proef.core.contracts import Envelope, EventType
+    from proef.core.contracts import Envelope
     from proef.core.hypothesis import (HypothesisTracker, ProblemStatement)
     from proef.core.interfaces import system_actor
     from proef.experiment import (BiologicalSystem, ClaimType,
@@ -1276,7 +1267,7 @@ def test_admet_rule_based():
 
 def test_admet_rdkit_if_available():
     try:
-        from rdkit import Chem
+        from rdkit import Chem  # noqa: F401  (skip the test when RDKit is absent)
     except ImportError:
         pytest.skip("rdkit not installed")
     from proef.adapters.admet import RDKitADMET
@@ -1478,7 +1469,7 @@ def test_denominator_blocker_for_loss_of_function():
 # ---- SiLA 2, HCS microscope, LC-MS, robotic arm scheduler ----------------------------
 
 def test_sila2_adapter_mock_channel():
-    from proef.adapters.devices.sila2 import SiLA2Adapter, SiLA2HTTPChannel
+    from proef.adapters.devices.sila2 import SiLA2Adapter
     calls = []
     class _Ch:
         def call(self, ep, payload):
@@ -1543,7 +1534,7 @@ def test_lcms_adapter_ratiometric():
 
 
 def test_robotic_scheduler(tmp_path):
-    from proef.adapters.devices.scheduler import HTTPScheduler, RoboticArmScheduler
+    from proef.adapters.devices.scheduler import RoboticArmScheduler
     calls = []
     class _T:
         def post(self, path, body):
@@ -1563,7 +1554,6 @@ def test_robotic_scheduler(tmp_path):
 
 
 def test_autoloop_adaptive_dose_design(tmp_path):
-    import shutil
     from proef.autoloop import CampaignConfig, run_campaign
     from proef.adapters.lab.simulator import SimulatorLab
     from proef.core.hypothesis import Constraint, ProblemStatement
@@ -1605,8 +1595,7 @@ def test_confirmation_verifies_direction_not_relabels(tmp_path):
     """Agreement confirms the PRELIMINARY DIRECTION: an invalidated
     (non-hit) that agrees on re-measure becomes refuted, never 'confirmed';
     borderline CIs stay inconclusive however well methods agree."""
-    from proef.core.hypothesis import (HypothesisTracker, ProblemStatement,
-                                          SuccessCriteria)
+    from proef.core.hypothesis import (HypothesisTracker, ProblemStatement)
     from proef.watch import AutoAnalysisAgent
 
     tracker = HypothesisTracker(SqliteProvenanceStore(), system_actor())
@@ -1623,7 +1612,6 @@ def test_confirmation_verifies_direction_not_relabels(tmp_path):
 
         @staticmethod
         def _path():
-            from pathlib import Path
             calls["n"] += 1
             f = tmp_path / "sim-x.csv"
             if not f.exists():

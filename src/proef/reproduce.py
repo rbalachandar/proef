@@ -12,7 +12,6 @@ byte-exactly (model drift, real-world noise), those branches report
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Any
 
 
 def reproduce(branch: str, db_path: str = "proef.db",

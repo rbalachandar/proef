@@ -13,36 +13,41 @@ durability theater (this is a hint store, provenance remains the record).
 """
 from __future__ import annotations
 
-import sqlite3
-import threading
-
 import time
 from typing import Any
 
-from proef.sqlite_util import Rows, connect, locked_rows, migrate
+from sqlalchemy import Column, Float, MetaData, Table, Text, func, insert, inspect, select, text
+from sqlalchemy.engine import Connection
+
+from proef.db import Database
+
+metadata = MetaData()
+
+outcomes = Table(
+    "outcomes", metadata,
+    Column("ts", Float, nullable=False),
+    Column("problem_id", Text),
+    Column("candidate", Text, nullable=False),
+    Column("family", Text),
+    Column("assay", Text),
+    Column("outcome", Text, nullable=False),
+    Column("observed", Float),
+    Column("ci_low", Float),
+    Column("ci_high", Float),
+    Column("threshold", Float),
+    Column("evidence_run", Text))
 
 
-def _m1_outcomes(conn: sqlite3.Connection) -> None:
-    conn.execute(
-        """CREATE TABLE IF NOT EXISTS outcomes (
-            ts REAL NOT NULL,
-            problem_id TEXT,
-            candidate TEXT NOT NULL,
-            family TEXT,
-            assay TEXT,
-            outcome TEXT NOT NULL,
-            observed REAL,
-            ci_low REAL,
-            ci_high REAL
-        )""")
+def _m1_outcomes(conn: Connection) -> None:
+    metadata.create_all(conn)
 
 
-def _m2_threshold_and_evidence(conn: sqlite3.Connection) -> None:
+def _m2_threshold_and_evidence(conn: Connection) -> None:
     """Stores made before these columns existed get them; a store that already has them is left alone."""
-    have = {r[1] for r in conn.execute("PRAGMA table_info(outcomes)")}
+    have = {c["name"] for c in inspect(conn).get_columns("outcomes")}
     for col, decl in (("threshold", "REAL"), ("evidence_run", "TEXT")):
         if col not in have:
-            conn.execute(f"ALTER TABLE outcomes ADD COLUMN {col} {decl}")
+            conn.execute(text(f"ALTER TABLE outcomes ADD COLUMN {col} {decl}"))
 
 
 MIGRATIONS = [_m1_outcomes, _m2_threshold_and_evidence]
@@ -50,15 +55,7 @@ MIGRATIONS = [_m1_outcomes, _m2_threshold_and_evidence]
 
 class Flywheel:
     def __init__(self, path: str | None = ".data/flywheel.db"):
-        self._lock = threading.RLock()
-        if path is None:
-            self._conn = None
-            return
-        import os
-        if os.path.dirname(path):
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-        self._conn = connect(path)
-        migrate(self._conn, MIGRATIONS)
+        self.db: Database | None = None if path is None else Database.open(path, MIGRATIONS)
 
     # -- write side -----------------------------------------------------------
 
@@ -67,48 +64,40 @@ class Flywheel:
                ci: tuple | None = None, problem_id: str | None = None,
                threshold: float | None = None,
                evidence_run: str | None = None) -> None:
-        if self._conn is None or outcome == "tested":
+        if self.db is None or outcome == "tested":
             return
-        with self._lock:
-            self._conn.execute(
-                "INSERT INTO outcomes VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                (time.time(), problem_id, candidate, family or "unassigned",
-                 assay, outcome, observed,
-                 ci[0] if ci else None, ci[1] if ci else None,
-                 threshold, evidence_run))
-            self._conn.commit()
+        with self.db.write() as c:
+            c.execute(insert(outcomes).values(
+                ts=time.time(), problem_id=problem_id, candidate=candidate, family=family or "unassigned",
+                assay=assay, outcome=outcome, observed=observed,
+                ci_low=ci[0] if ci else None, ci_high=ci[1] if ci else None,
+                threshold=threshold, evidence_run=evidence_run))
 
     # -- read side --------------------------------------------------------------
 
-    def _read(self, sql: str, args: tuple = ()) -> Rows:
-        return locked_rows(self._conn, self._lock, sql, args)
-
     def negative_summary(self, problem_id: str | None = None,
                          limit: int = 20) -> list[dict[str, Any]]:
-        q = ("SELECT candidate, family, assay, outcome, observed, ts, "
-             "ci_low, ci_high, threshold, evidence_run "
-             "FROM outcomes WHERE outcome IN ('invalidated','refuted')")
-        args: list = []
+        if self.db is None:
+            return []
+        t = outcomes.c
+        q = (select(t.candidate, t.family, t.assay, t.outcome, t.observed, t.ts, t.ci_low, t.ci_high, t.threshold,
+                    t.evidence_run).where(t.outcome.in_(("invalidated", "refuted"))))
         if problem_id:
-            q += " AND problem_id = ?"
-            args.append(problem_id)
-        q += " ORDER BY ts DESC LIMIT ?"
-        args.append(limit)
-        rows = self._read(q, args).fetchall()
-        return [{"candidate": c, "family": f, "assay": a, "outcome": o,
-                 "observed": obs, "ts": ts, "ci_low": clo, "ci_high": chi,
-                 "threshold": thr, "evidence_run": run}
-                for c, f, a, o, obs, ts, clo, chi, thr, run in rows]
+            q = q.where(t.problem_id == problem_id)
+        with self.db.read() as c:
+            rows = c.execute(q.order_by(t.ts.desc()).limit(limit)).all()
+        return [{"candidate": r.candidate, "family": r.family, "assay": r.assay, "outcome": r.outcome,
+                 "observed": r.observed, "ts": r.ts, "ci_low": r.ci_low, "ci_high": r.ci_high,
+                 "threshold": r.threshold, "evidence_run": r.evidence_run} for r in rows]
 
     def family_prior(self, family: str | None) -> float:
         """Multiplicative prior in [0.5, 1.5]: what does history say about
         this mechanistic family? Neutral (1.0) when unseen."""
-        if self._conn is None or not family:
+        if self.db is None or not family:
             return 1.0
-        rows = self._read(
-            "SELECT outcome, COUNT(*) FROM outcomes WHERE family=? "
-            "GROUP BY outcome", (family,)).fetchall()
-        counts = dict(rows)
+        with self.db.read() as c:
+            counts = dict(c.execute(select(outcomes.c.outcome, func.count()).where(outcomes.c.family == family)
+                                    .group_by(outcomes.c.outcome)).all())
         good = counts.get("validated", 0) + counts.get("confirmed", 0)
         bad = counts.get("invalidated", 0) + counts.get("refuted", 0)
         if good + bad == 0:

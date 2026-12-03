@@ -124,27 +124,30 @@ def test_local_writes_need_the_token_once_one_is_configured_and_refuse_foreign_o
 def test_every_store_opens_its_file_with_wal_and_a_long_busy_timeout(tmp_path):
     from proef.flywheel import Flywheel
     from proef.wizard_store import WizardStore
-    for conn in (WizardStore(tmp_path / "w.db")._conn, Flywheel(str(tmp_path / "f.db"))._conn):
-        assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
-        assert conn.execute("PRAGMA busy_timeout").fetchone()[0] == 30_000
+    for db in (WizardStore(tmp_path / "w.db").db, Flywheel(str(tmp_path / "f.db")).db):
+        with db.read() as c:
+            assert c.exec_driver_sql("PRAGMA journal_mode").scalar_one() == "wal"
+            assert c.exec_driver_sql("PRAGMA busy_timeout").scalar_one() == 30_000
+            assert c.exec_driver_sql("PRAGMA foreign_keys").scalar_one() == 0
 
 
 def test_migrations_apply_once_in_order_and_a_failed_step_changes_nothing(tmp_path):
-    from proef.sqlite_util import connect, migrate
-    conn = connect(str(tmp_path / "m.db"))
+    from proef.db import Database
+    db = Database(tmp_path / "m.db")
     seen = []
-    steps = [lambda c: (seen.append(1), c.execute("CREATE TABLE a (x)")),
-             lambda c: (seen.append(2), c.execute("ALTER TABLE a ADD COLUMN y"))]
-    assert migrate(conn, steps) == 2 and migrate(conn, steps) == 2
+    steps = [lambda c: (seen.append(1), c.exec_driver_sql("CREATE TABLE a (x)")),
+             lambda c: (seen.append(2), c.exec_driver_sql("ALTER TABLE a ADD COLUMN y"))]
+    assert db.migrate(steps) == 2 and db.migrate(steps) == 2
     assert seen == [1, 2], "a second open applies nothing"
 
     def bad(c):
-        c.execute("CREATE TABLE b (x)")
+        c.exec_driver_sql("CREATE TABLE b (x)")
         raise RuntimeError("half done")
     with pytest.raises(RuntimeError):
-        migrate(conn, [*steps, bad])
-    assert conn.execute("PRAGMA user_version").fetchone()[0] == 2
-    assert not conn.execute("SELECT name FROM sqlite_master WHERE name='b'").fetchall(), "rolled back whole"
+        db.migrate([*steps, bad])
+    with db.read() as c:
+        assert c.exec_driver_sql("PRAGMA user_version").scalar_one() == 2
+        assert not c.exec_driver_sql("SELECT name FROM sqlite_master WHERE name='b'").all(), "rolled back whole"
 
 
 def test_a_flywheel_made_before_its_later_columns_is_upgraded_not_lost(tmp_path):
@@ -159,9 +162,10 @@ def test_a_flywheel_made_before_its_later_columns_is_upgraded_not_lost(tmp_path)
     old.commit()
     old.close()
     fw = Flywheel(path)
-    cols = {r[1] for r in fw._conn.execute("PRAGMA table_info(outcomes)")}
-    assert {"threshold", "evidence_run"} <= cols
-    assert fw._conn.execute("SELECT candidate FROM outcomes").fetchall() == [("C1",)]
+    with fw.db.read() as c:
+        cols = {r[1] for r in c.exec_driver_sql("PRAGMA table_info(outcomes)")}
+        assert {"threshold", "evidence_run"} <= cols
+        assert [tuple(r) for r in c.exec_driver_sql("SELECT candidate FROM outcomes")] == [("C1",)]
 
 
 def test_threads_writing_one_registry_never_hit_database_is_locked(tmp_path):
@@ -173,7 +177,7 @@ def test_threads_writing_one_registry_never_hit_database_is_locked(tmp_path):
 
     def work(n):
         try:
-            ws = WizardStore(path)                     # one connection per thread, like the API's request handlers
+            ws = WizardStore(path)                     # each call checks a connection out of the pool, as request handlers do
             for i in range(25):
                 ws.create(f"q{n}-{i}", "causal_modification", "t")
         except BaseException as exc:                   # noqa: BLE001 - the test reports any failure
@@ -182,7 +186,8 @@ def test_threads_writing_one_registry_never_hit_database_is_locked(tmp_path):
     [t.start() for t in ts]
     [t.join() for t in ts]
     assert errors == []
-    assert WizardStore(path)._conn.execute("SELECT COUNT(*) FROM experiments").fetchone()[0] == 200
+    with WizardStore(path).db.read() as c:
+        assert c.exec_driver_sql("SELECT COUNT(*) FROM experiments").scalar_one() == 200
 
 
 def test_a_reader_never_sees_a_write_that_is_not_committed(tmp_path):
@@ -197,3 +202,40 @@ def test_a_reader_never_sees_a_write_that_is_not_committed(tmp_path):
     assert st.branches() == ["b/1"], "an uncommitted branch must not be visible"
     st._conn.rollback()
     assert st.branches() == ["b/1"]
+
+
+def test_concurrent_read_modify_write_of_one_payload_loses_nothing(tmp_path):
+    """The campaign writes its problem id into the same JSON payload the API updates: neither edit may be lost."""
+    import threading
+
+    from proef.wizard_store import WizardStore
+    ws = WizardStore(tmp_path / "w.db")
+    eid = ws.create("q", "causal_modification", "t")
+    errors: list[BaseException] = []
+
+    def edit(prefix):
+        try:
+            mine = WizardStore(tmp_path / "w.db")
+            for i in range(40):
+                mine.update(eid, "designing", **{f"{prefix}{i}": i})
+        except BaseException as exc:                   # noqa: BLE001 - the test reports any failure
+            errors.append(exc)
+    ts = [threading.Thread(target=edit, args=(p,)) for p in "abcd"]
+    [t.start() for t in ts]
+    [t.join() for t in ts]
+    assert errors == []
+    payload = ws.get(eid)["payload"]
+    assert sum(1 for k in payload if k[0] in "abcd" and k[1:].isdigit()) == 160
+
+
+def test_a_file_database_is_opened_once_and_reopened_if_the_file_is_removed(tmp_path):
+    from proef.wizard_store import WizardStore
+    path = tmp_path / "w.db"
+    a, b = WizardStore(path), WizardStore(path)
+    assert a.db is b.db, "each request must not build its own engine"
+    a.create("q", "causal_modification", "t", eid="e1")
+    path.unlink()
+    for ext in ("-wal", "-shm"):
+        (tmp_path / f"w.db{ext}").unlink(missing_ok=True)
+    fresh = WizardStore(path)
+    assert fresh.db is not a.db and fresh.get("e1") is None, "a removed file starts over, with its tables"

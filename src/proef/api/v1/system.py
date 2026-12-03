@@ -27,7 +27,7 @@ def _chain() -> S.ChainStatus:
         from proef.adapters.store.sqlite import get_store
         store = get_store(db)
         problems = store.verify_chain()
-        n = store._conn.execute("SELECT COUNT(*) FROM provenance").fetchone()[0]
+        n = store.record_count()
         value = S.ChainStatus(verified=not problems, records=n,
                               problems=problems[:10])
     _chain_cache.update(at=now, db=db, value=value)

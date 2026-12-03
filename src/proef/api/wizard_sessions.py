@@ -6,9 +6,7 @@ experiment's wizard branch via wizard_chain.record_wizard_event.
 """
 from __future__ import annotations
 
-import json
 import logging
-import time
 import uuid
 from typing import Any
 
@@ -21,17 +19,8 @@ UPLOAD_DIR = DATA_DIR / "wizard-uploads"
 
 
 def ensure_tables() -> None:
-    ws = WizardStore()
-    ws._conn.execute("""
-        CREATE TABLE IF NOT EXISTS wizard_sessions (
-            id TEXT PRIMARY KEY,
-            eid TEXT,
-            step INTEGER NOT NULL,
-            doc TEXT NOT NULL,
-            created_at REAL NOT NULL,
-            updated_at REAL NOT NULL
-        )""")
-    ws._conn.commit()
+    """Kept for callers: the tables are created when the store is first opened."""
+    WizardStore()
 
 
 def _ws() -> WizardStore:
@@ -90,31 +79,18 @@ def create_session(question: str, target: str, claim: str,
                         "Proef governs the analysis and verdict"})
     except Exception:
         log.warning("the lab-fence declaration for %s could not be recorded", eid, exc_info=True)
-    now = time.time()
-    ws._conn.execute(
-        "INSERT INTO wizard_sessions VALUES (?,?,?,?,?,?)",
-        (sid, eid, 2, json.dumps(doc), now, now))
-    ws._conn.commit()
-    ws.set_status(eid, "designing") if hasattr(ws, "set_status") else None
+    ws.create_wizard_session(sid, eid, 2, doc)
+    ws.set_status(eid, "designing")
     return {"sid": sid, "eid": eid, "step": 2}
 
 
 def _load(sid: str) -> tuple[dict, dict]:
-    row = _ws()._conn.execute(
-        "SELECT eid, step, doc FROM wizard_sessions WHERE id=?",
-        (sid,)).fetchone()
-    if not row:
-        raise KeyError(f"wizard session {sid} not found")
-    return json.loads(row[2]), {"step": row[1]}
+    doc, step = _ws().get_wizard_session(sid)
+    return doc, {"step": step}
 
 
 def _save(sid: str, eid: str, step: int, doc: dict) -> None:
-    ws = _ws()
-    ws._conn.execute(
-        "UPDATE wizard_sessions SET eid=?, step=?, doc=?, updated_at=? "
-        "WHERE id=?", (eid, step, json.dumps(doc, default=str), time.time(),
-                       sid))
-    ws._conn.commit()
+    _ws().save_wizard_session(sid, eid, step, doc)
 
 
 def design(sid: str, site: str | None, half_life: int, edited_frac: bool,

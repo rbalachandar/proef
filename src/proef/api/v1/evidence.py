@@ -36,8 +36,7 @@ def _ledger() -> S.LedgerView:
     store = get_store(_db())
     problems = store.verify_chain()
     bad = {p["branch"] for p in problems}
-    rows = store._conn.execute(
-        "SELECT branch_id, COUNT(*) FROM provenance GROUP BY branch_id").fetchall()
+    rows = store.branch_counts()
     branches = []
     for bid, n in rows:
         if bid.startswith("problem/"):

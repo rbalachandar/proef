@@ -1,6 +1,6 @@
 """proef — framework for agentic drug discovery.
 
-Core is dependency-light (pydantic only). All integrations are adapters.
+The contracts in `proef.core` need only pydantic; the application-state stores add SQLAlchemy. All integrations are adapters.
 """
 __version__ = "0.2.0"
 

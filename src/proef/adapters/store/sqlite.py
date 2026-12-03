@@ -145,6 +145,13 @@ class SqliteProvenanceStore:
             (branch_id,))
         return [ProvenanceRecord.model_validate_json(r[0]) for r in rows]
 
+    def record_count(self) -> int:
+        return self._read("SELECT COUNT(*) FROM provenance")[0][0]
+
+    def branch_counts(self) -> list[tuple[str, int]]:
+        """(branch id, number of records) for every branch."""
+        return [(b, n) for b, n in self._read("SELECT branch_id, COUNT(*) FROM provenance GROUP BY branch_id")]
+
     def verify_chain(self, branch_id: str | None = None) -> list[dict]:
         """RECOMPUTE every record hash from its stored payload and re-link
         the chain. A hash proves nothing unless someone checks it — this is

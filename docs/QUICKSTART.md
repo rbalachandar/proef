@@ -4,7 +4,7 @@
 
 ```sh
 python -m venv .venv && source .venv/bin/activate
-pip install -e ".[dev]"          # core (pydantic only) + test deps
+pip install -e ".[dev]"          # core (pydantic, SQLAlchemy) + test deps
 ```
 
 Optional extras (all off by default — P1):

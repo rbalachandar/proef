@@ -28,18 +28,8 @@ ALLOWED_SUFFIXES = {".csv", ".tsv", ".txt", ".xlsx", ".npy"}
 
 
 def ensure_tables() -> None:
-    ws = _ws()
-    ws._conn.execute("""
-        CREATE TABLE IF NOT EXISTS analysis_sessions (
-            id TEXT PRIMARY KEY,
-            profile TEXT NOT NULL,
-            state TEXT NOT NULL,
-            revision INTEGER NOT NULL DEFAULT 1,
-            doc TEXT NOT NULL,
-            created_at REAL NOT NULL,
-            updated_at REAL NOT NULL
-        )""")
-    ws._conn.commit()
+    """Kept for callers: the tables are created when the store is first opened."""
+    _ws()
 
 
 def _ws() -> WizardStore:
@@ -98,22 +88,15 @@ def create(aid: str, profile: str, config: dict, source: AnalysisArtifact,
         "preview": preview,
         "result": None,
     }
-    ws = _ws()
-    ws._conn.execute(
-        "INSERT INTO analysis_sessions VALUES (?,?,?,?,?,?,?)",
-        (aid, profile, str(preview.get("state") or "preview_ready"), 1,
-         json.dumps(doc), now, now))
-    ws._conn.commit()
+    _ws().create_analysis_session(aid, profile, str(preview.get("state") or "preview_ready"), doc)
     return aid, doc
 
 
 def _load_row(aid: str):
-    row = _ws()._conn.execute(
-        "SELECT profile, state, revision, doc FROM analysis_sessions "
-        "WHERE id=?", (aid,)).fetchone()
+    row = _ws().get_analysis_session(aid)
     if not row:
         raise KeyError(f"analysis session {aid} not found")
-    return row
+    return row["profile"], row["state"], row["revision"], row["doc"]
 
 
 def get(aid: str) -> dict:
@@ -124,13 +107,7 @@ def get(aid: str) -> dict:
 
 
 def list_recent(limit: int = 50) -> list[dict]:
-    ensure_tables()
-    rows = _ws()._conn.execute(
-        "SELECT id, profile, state, revision, updated_at FROM "
-        "analysis_sessions ORDER BY updated_at DESC LIMIT ?",
-        (limit,)).fetchall()
-    return [{"id": r[0], "profile": r[1], "state": r[2], "revision": r[3],
-             "updated_at": r[4]} for r in rows]
+    return _ws().list_analysis_sessions(limit)
 
 
 def update(aid: str, state: str, doc_mutate=None, bump_revision: bool = False
@@ -148,12 +125,7 @@ def update(aid: str, state: str, doc_mutate=None, bump_revision: bool = False
             "source_sha256": (d.get("artifacts", {}).get("source") or {}).get("sha256"),
             "layout_sha256": (d.get("artifacts", {}).get("layout") or {}).get("sha256"),
             "at": time.time()})
-    ws = _ws()
-    ws._conn.execute(
-        "UPDATE analysis_sessions SET state=?, revision=?, doc=?, "
-        "updated_at=? WHERE id=?",
-        (state, revision, json.dumps(d), time.time(), aid))
-    ws._conn.commit()
+    _ws().save_analysis_session(aid, state, revision, d)
     return {"id": aid, "profile": profile, "state": state,
             "revision": revision, **d}
 

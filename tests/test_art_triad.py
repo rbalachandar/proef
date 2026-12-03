@@ -56,11 +56,11 @@ def test_graveyard_read_model(tmp_path):
     ws.register_agent("gy-exp-1", "obj", log="", autonomy="act")
     store = SqliteProvenanceStore(str(tmp_path / "prov.db"))
     _seed_portfolio(store, base="prob-gy")
-    ws._conn.execute(
-        "INSERT OR REPLACE INTO experiments VALUES (?,?,?,?,?,?)",
-        ("gy-exp-1", 0, 0, "executing", "obj",
-         '{"agent": {"problem_id": "prob-gy", "log": ""}}'))
-    ws._conn.commit()
+    with ws.db.write() as c:
+        c.exec_driver_sql(
+            "INSERT OR REPLACE INTO experiments VALUES (?,?,?,?,?,?)",
+            ("gy-exp-1", 0, 0, "executing", "obj",
+             '{"agent": {"problem_id": "prob-gy", "log": ""}}'))
     d = experiment_detail("gy-exp-1", ws, tmp_path / "prov.db")
     elim = {e["candidate"]: e for e in d["eliminated"]}
     assert set(elim) == {"BARE-1", "BARE-2"}

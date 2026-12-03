@@ -421,7 +421,7 @@ class AgentToolkit:
               f"{h.criteria.metric}_ci_low": ci[0], f"{h.criteria.metric}_ci_high": ci[1]}
         return keep([first.model_copy(update={"value": round(mean, 4), "derived_metrics": dm})], "replicate readings")
 
-    def _tool_tpp(self, phase: str = "hit") -> dict:
+    def _tool_tpp(self, phase: str = "hit") -> dict | list:
         if not self.tpp:
             return {"error": "no TPP configured"}
         from proef.tpp import CriterionPhase

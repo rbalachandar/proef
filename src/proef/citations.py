@@ -15,8 +15,10 @@ from __future__ import annotations
 
 import json
 import re
-import urllib.parse
 import urllib.error
+import urllib.parse
+from collections.abc import Callable
+from typing import Any
 import urllib.request
 from pathlib import Path
 
@@ -63,7 +65,7 @@ def _save_cache(c: dict) -> None:
     CACHE.write_text(json.dumps(c, indent=1))
 
 
-def verify(citation: str, fetch: callable = _default_fetch) -> dict:
+def verify(citation: str, fetch: Callable[..., Any] = _default_fetch) -> dict:
     """Resolve one citation. Returns {status, kind, detail}."""
     parsed = parse(citation)
     if not parsed:
@@ -125,7 +127,7 @@ def ids_of(citation: str) -> list[tuple[str, str]]:
     return out
 
 
-def verify_each(citation: str, fetch: callable = _default_fetch) -> dict:
+def verify_each(citation: str, fetch: Callable[..., Any] = _default_fetch) -> dict:
     """A citation that names several things is verified only if EVERY one resolves: any id that does not exist makes it invalid; an unreachable
     service on any makes it check-failed. (`verify` looks at the first identifier only.)"""
     ids = ids_of(citation)

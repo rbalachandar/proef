@@ -91,6 +91,23 @@ def _program_relation(eid: str, spec: dict | None) -> dict | None:
         return None
 
 
+def change_token(eid: str, wizard_store, provenance_db: str | Path | None = None) -> tuple | None:
+    """Cheap proof that an experiment's read-model has not changed: its registry row, its live status (a process can
+    die without writing anything) and the version of its ledger branch. None when the experiment is not registered."""
+    provenance_db = provenance_db or _ids.PROVENANCE_DB
+    row = wizard_store.get(eid)
+    if not row:
+        return None
+    ag = (row["payload"] or {}).get("agent") or {}
+    pid = _problem_id(eid, ag)
+    branch = f"problem/{pid}" if pid else None
+    version = 0
+    if branch and Path(provenance_db).exists():
+        from proef.adapters.store.sqlite import get_store
+        version = get_store(str(provenance_db)).branch_version(branch)
+    return (row["updated_at"], row_status(row), branch, version)
+
+
 def experiment_detail(eid: str, wizard_store,
                       provenance_db: str | Path | None = None) -> dict | None:
     """Full experiment read-model: registry row + campaign spec + program

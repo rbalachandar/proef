@@ -155,7 +155,7 @@ class VisionWellReader:
                 for c, v in zip(concentrations, values)}
 
     def read_dose_response(self, well_images: dict[str, tuple[str, float, Any]],
-                           max_response: float = 100.0) -> dict[str, float]:
+                           max_response: float = 100.0) -> dict[str, dict[float, float]]:
         """well_images: {well_id: (sample_id, conc_um, image)} -> {sample: {conc: estimate}}"""
         out: dict[str, dict[float, float]] = {}
         for well_id, (sample, conc, image) in well_images.items():

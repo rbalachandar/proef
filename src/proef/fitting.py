@@ -246,7 +246,7 @@ def fit_ic50(points: list[tuple[float, float]], max_response: float = 100.0) -> 
 
 
 def fit_ic50_ci(points: list[tuple[float, float]], max_response: float = 100.0,
-                n_boot: int = 300, seed: int = 7) -> dict[str, float] | None:
+                n_boot: int = 300, seed: int = 7) -> dict[str, Any] | None:
     """Residual bootstrap CI for the Hill IC50.
 
     Refits on resampled residuals around the fitted curve; returns

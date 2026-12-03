@@ -243,7 +243,7 @@ def review_and_record(
     envelope: Envelope,
     actor: Any,
     defn: ExperimentDefinition,
-) -> tuple[ExperimentReadinessReview, Any]:
+) -> ExperimentReadinessReview:
     """Run the readiness review and append it to the provenance chain."""
     review = review_experiment(defn)
     store.append(record_for(

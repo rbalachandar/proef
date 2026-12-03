@@ -233,7 +233,10 @@ class WizardStore:
     def set_archived(self, eid: str, archived: bool = True) -> None:
         """Archive = out of the working set, but never deleted: the provenance record is WORM, so experiments are
         retired, not erased."""
-        self.update(eid, self.get(eid)["status"], archived=archived)
+        row = self.get(eid)
+        if row is None:
+            raise KeyError(eid)
+        self.update(eid, row["status"], archived=archived)
 
     def delete_experiment(self, eid: str) -> bool:
         """Hard-remove an experiment row (registry only: the provenance ledger is WORM and keeps the audit trail)."""

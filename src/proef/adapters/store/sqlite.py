@@ -47,6 +47,9 @@ class SqliteProvenanceStore:
                         "(schema v2); run `make reset-data` (backs up first) or "
                         "point PROEF at a fresh DB")
                 self._conn.execute("PRAGMA user_version = 2")
+            # every read of a campaign is "the records of this branch": without an index each one scans the whole ledger
+            self._conn.execute("CREATE INDEX IF NOT EXISTS idx_provenance_branch ON provenance(branch_id)")
+            self._conn.execute("CREATE INDEX IF NOT EXISTS idx_provenance_artifact ON provenance(artifact_id)")
             # append-only is enforced by the DATABASE, not by convention:
             # UPDATE/DELETE abort at the engine level, so even a bug (or an
             # adb shell session) cannot rewrite history without an error
@@ -144,6 +147,11 @@ class SqliteProvenanceStore:
             "SELECT payload FROM provenance WHERE branch_id=? ORDER BY rowid",
             (branch_id,))
         return [ProvenanceRecord.model_validate_json(r[0]) for r in rows]
+
+    def branch_version(self, branch_id: str) -> int:
+        """A number that changes whenever a record is added to the branch (the ledger is append-only, so the highest
+        row id only grows). Cheap: lets a reader tell that nothing new has been written without reading the branch."""
+        return self._read("SELECT COALESCE(MAX(rowid), 0) FROM provenance WHERE branch_id=?", (branch_id,))[0][0]
 
     def record_count(self) -> int:
         return self._read("SELECT COUNT(*) FROM provenance")[0][0]

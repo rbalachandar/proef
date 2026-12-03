@@ -239,3 +239,37 @@ def test_a_file_database_is_opened_once_and_reopened_if_the_file_is_removed(tmp_
         (tmp_path / f"w.db{ext}").unlink(missing_ok=True)
     fresh = WizardStore(path)
     assert fresh.db is not a.db and fresh.get("e1") is None, "a removed file starts over, with its tables"
+
+
+# ---- found by the type checker (ty): calls that would have crashed when reached
+
+def test_specifying_a_design_records_the_stage_transition(tmp_path):
+    """`specify_design` passed a keyword its helper does not take: it raised TypeError on every call."""
+    from proef.adapters.store.sqlite import SqliteProvenanceStore
+    from proef.core.contracts import Actor, ActorKind
+    from proef.core.hypothesis import ExperimentDesign, HypothesisTracker, ProblemStatement
+    store = SqliteProvenanceStore(str(tmp_path / "p.db"))
+    t = HypothesisTracker(store, Actor(kind=ActorKind.human, id="u"))
+    problem = ProblemStatement(objective="find a binder", constraints=[])
+    t.define_problem(problem, environment={})
+    h = t.propose_portfolio(problem, [{"statement": "A binds", "candidate": "A", "assay_type": "binding",
+                                       "predicted": "1 uM", "predicted_value": 1.0}])[0]
+    t.specify_design(h, ExperimentDesign(assay_type="binding"))
+    assert h.status == "designed"
+    kinds = [r.decision.get("designed_for") for r in store.branch_records(h.branch_id) if r.decision]
+    assert h.hypothesis_id in kinds
+
+
+def test_a_device_that_returns_no_measurements_yields_a_valid_empty_result(monkeypatch):
+    """The fallback built an AssayResult without its required `instrument`, so it raised instead of returning."""
+    from proef.adapters.lab.mhs_driver import MhsDriverLab
+    lab = MhsDriverLab(mhs_url="http://device.invalid", device_id="mhs-1")
+    monkeypatch.setattr(lab, "_call", lambda *a, **k: {"status": "done"})
+    res = lab.fetch_results("run-1")
+    assert res.protocol_id == "run-1" and res.measurements == [] and res.instrument.instrument_id == "mhs-1"
+
+
+def test_archiving_an_unknown_experiment_is_a_key_error_not_a_type_error(tmp_path):
+    from proef.wizard_store import WizardStore
+    with pytest.raises(KeyError):
+        WizardStore(tmp_path / "w.db").set_archived("nope")

@@ -8,6 +8,9 @@ the best result so far".
 """
 from __future__ import annotations
 
+import threading
+import time
+
 from fastapi import APIRouter, HTTPException, Request
 
 from proef import program as program_cfg
@@ -54,17 +57,43 @@ def _limits(doc: dict) -> S.Limits:
         return S.Limits()
 
 
+_DIGEST_TTL = 30.0           # seconds: a safety net for what the change token does not see (a program renamed, a spec edited)
+_DIGEST_MAX = 2000
+_digests: dict[str, tuple[tuple, float, S.CampaignDigest, list]] = {}
+_digests_lock = threading.Lock()
+
+
 def _digest(eid: str):
-    """(CampaignDigest, [hypotheses]) for one campaign, no chain verify."""
+    """(CampaignDigest, [hypotheses]) for one campaign, no chain verify.
+
+    Building one reads and parses the campaign's whole ledger branch, and the workbench asks for every campaign's
+    several times a minute per open tab. So it is cached against `change_token` (registry row, live status, ledger
+    branch version): while none of those moved, the answer is the same one. Callers get their own copy, because
+    they attach to it (`dg.best`)."""
+    from proef.views.experiment import change_token
+    token = change_token(eid, _ws())
+    now = time.time()
+    if token is not None:
+        with _digests_lock:
+            hit = _digests.get(eid)
+        if hit and hit[0] == token and now - hit[1] < _DIGEST_TTL:
+            return hit[2].model_copy(deep=True), [h.model_copy(deep=True) for h in hit[3]]
     ws, row, detail, branch, recs = _load(eid)
     reviews = _reviews(recs)
     suggestions = _suggestions(recs)
     hyps = [_summary_of(c, None, reviews, suggestions) for c in testable(detail.get("cards"))]
     status = _status(detail.get("status") or row_status(row), recs)
-    return S.CampaignDigest(
+    runs = sum(1 for r in recs if r.event_type.value == "lab_run" and (r.decision or {}).get("run_id"))
+    dg = S.CampaignDigest(
         id=eid, title=detail.get("objective") or row.get("question") or eid,
         status=status, updated_at=row.get("updated_at"),
-        funnel=_funnel(hyps)), hyps
+        funnel=_funnel(hyps), runs_used=runs)
+    if token is not None:
+        with _digests_lock:
+            if len(_digests) >= _DIGEST_MAX:
+                _digests.pop(next(iter(_digests)))         # the oldest entry
+            _digests[eid] = (token, now, dg, hyps)
+    return dg.model_copy(deep=True), [h.model_copy(deep=True) for h in hyps]
 
 
 def runs_committed(slug: str, lim: S.Limits) -> int:
@@ -78,18 +107,17 @@ def runs_committed(slug: str, lim: S.Limits) -> int:
         if link["role"] != "leaf" or link["eid"].startswith("hand-"):
             continue                      # a hand run never submits to a lab
         try:
-            _, row, detail, _, recs = _load(link["eid"])
+            dg, _ = _digest(link["eid"])
         except HTTPException:
             continue
-        used = sum(1 for r in recs if r.event_type.value == "lab_run" and (r.decision or {}).get("run_id"))
-        if _status(detail.get("status") or row_status(row), recs) not in _RUNNING:
-            total += used
+        if dg.status not in _RUNNING:
+            total += dg.runs_used
             continue
         try:
             held = int(json.loads((CAMPAIGN_DIR / f"{link['eid']}.json").read_text())["budget"]["max_total_runs"])
         except Exception:  # noqa: BLE001 - no readable config: assume it may use the whole cap
             held = lim.max_lab_runs
-        total += max(used, held)
+        total += max(dg.runs_used, held)
     return total
 
 

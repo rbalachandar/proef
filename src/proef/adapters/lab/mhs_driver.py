@@ -104,7 +104,7 @@ class MhsDriverLab:
         return str(out.get("status", "unknown"))
 
     def fetch_results(self, run_id: str) -> Any:
-        from proef.core.contracts import AssayResult, Envelope
+        from proef.core.contracts import AssayResult, Envelope, InstrumentInfo
         out = self._call("read", {"device": self.device_id,
                                   "command": "results", "params": {"run_id": run_id}})
         # driver returns measurements in our contract shape; wrap if bare
@@ -115,9 +115,9 @@ class MhsDriverLab:
         return AssayResult(
             envelope=Envelope(experiment_branch_id=f"mhs/{run_id}"),
             protocol_id=run_id,
+            instrument=InstrumentInfo(adapter=self.name, instrument_id=self.device_id),
             status="completed",
-            measurements=[],
-            raw=out)
+            measurements=[])
 
     def cancel(self, run_id: str) -> None:
         self._call("write", {"device": self.device_id,

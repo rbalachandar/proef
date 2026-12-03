@@ -74,9 +74,9 @@ class SuccessCriteria(BaseModel):
         """
         if extrapolation:
             return "inconclusive"
-        if ci is None or ci[0] is None or ci[1] is None:
+        lo, hi = ci if ci is not None else (None, None)
+        if lo is None or hi is None:
             return "validated" if self.met(value) else "invalidated"
-        lo, hi = ci
         if self.direction == "min":
             if hi <= self.threshold:
                 return "validated"
@@ -545,8 +545,7 @@ class HypothesisTracker:
         self.hypotheses[h.hypothesis_id] = h
         self.store.append(self._record(
             Envelope(experiment_branch_id=h.branch_id), EventType.stage_transition,
-            self.actor,  # design event; keeps stage_transition for workflow linkage
-            artifact=self._artifact(h),
+            h,  # design event; keeps stage_transition for workflow linkage
             decision={"designed_for": h.hypothesis_id, "design": design.model_dump()},
         ))
         return h

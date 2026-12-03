@@ -32,7 +32,7 @@ def make_server() -> tuple[ThreadingHTTPServer, _State]:
 
     class Handler(BaseHTTPRequestHandler):
         # -- plumbing -----------------------------------------------------
-        def log_message(self, *a):
+        def log_message(self, format, *args):   # same signature as the base class; the server stays quiet
             pass
 
         def _send(self, code: int, body: dict):

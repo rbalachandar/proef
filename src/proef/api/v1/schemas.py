@@ -434,6 +434,7 @@ class CampaignDigest(BaseModel):
     updated_at: float | None = None
     funnel: Funnel
     best: BestResult | None = None
+    runs_used: int = Field(0, description="lab runs this campaign has submitted")
 
 
 class Limits(BaseModel):

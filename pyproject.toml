@@ -23,7 +23,7 @@ api = ["fastapi>=0.115", "uvicorn>=0.30", "httpx>=0.27",
        "python-multipart>=0.0.9"]
 lab-imaging = ["numpy>=1.24"]
 lab-xlsx = ["openpyxl>=3.1"]
-dev = ["pytest>=8", "pytest-xdist>=3", "ruff>=0.6"]
+dev = ["pytest>=8", "pytest-xdist>=3", "ruff>=0.6", "ty>=0.0.1"]
 
 [project.scripts]
 proef = "proef.cli:main"
@@ -79,3 +79,29 @@ ignore = [
 
 [tool.ruff.lint.flake8-bugbear]
 extend-immutable-calls = ["fastapi.File", "fastapi.Form", "fastapi.Query", "fastapi.Depends"]
+
+[tool.ty.environment]
+python-version = "3.10"
+
+[tool.ty.analysis]
+# optional integrations that are not installed here
+allowed-unresolved-imports = [
+    "alphagenome.**", "huggingface_hub.**", "assayloop.**",
+    "numpy.**", "rdkit.**", "sklearn.**", "torch.**", "gpytorch.**", "botorch.**", "yaml.**", "openpyxl.**",
+]
+
+[tool.ty.src]
+include = ["src"]
+
+[tool.ty.rules]
+# Errors (the build fails): wrong calls, wrong returns, missing names. These are the ones that crash at run time.
+# Warnings (reported, not blocking): the Optional-narrowing family. Burn these down module by module, then promote
+# a rule to an error here once its count reaches zero. Counts at the Dec 2026 review: 154 invalid-argument-type,
+# 47 missing-union-attribute, 27 missing-attribute, 22 not-subscriptable, 21 unsupported-operator, 12 invalid-assignment.
+invalid-argument-type = "warn"
+missing-union-attribute = "warn"
+missing-attribute = "warn"
+not-subscriptable = "warn"
+unsupported-operator = "warn"
+invalid-assignment = "warn"
+no-matching-overload = "warn"

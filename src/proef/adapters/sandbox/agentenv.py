@@ -104,9 +104,12 @@ class AgentEnvSandbox:
 
     def snapshot(self) -> str:
         """Pause the sandbox; AgentENV persists full VM state server-side."""
-        self.client.pause(self.sandbox_id)
-        self._record(EventType.sandbox_snapshot, {"sandbox_id": self.sandbox_id})
-        return self.sandbox_id  # the paused sandbox *is* the snapshot
+        sandbox_id = self.sandbox_id
+        if not sandbox_id:
+            raise AgentEnvError("snapshot: this sandbox has no id")
+        self.client.pause(sandbox_id)
+        self._record(EventType.sandbox_snapshot, {"sandbox_id": sandbox_id})
+        return sandbox_id  # the paused sandbox *is* the snapshot
 
     def fork(self, snapshot_id: str | None = None) -> "AgentEnvSandbox":
         """New branch resuming from the paused snapshot (or live state)."""

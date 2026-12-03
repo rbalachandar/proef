@@ -17,14 +17,14 @@ from proef import program as program_cfg
 from proef.api.launch import spawn_campaign
 from proef.api.v1 import schemas as S
 from proef.api.v1.deps import who
-from proef.api.v1.programs import _digest, _gate, _limits, campaign_doc, runs_left
+from proef.api.v1.services.programs import campaign_digest, campaign_doc, gate_of, limits_of, runs_left
+from proef.api.v1.services.status import PENDING
 from proef.problem_tree import ProblemTree, TreeLimits
 
 MIN_MODEL_CALLS_PER_LEAF = 3        # a proposal, a critic note and a review is the least a leaf campaign uses
 
 router = APIRouter(tags=["programs"])
 
-_RUNNING = ("running", "executing", "awaiting_results")
 _MAX_CHILDREN = 4
 
 
@@ -90,10 +90,10 @@ def decompose_program(slug: str, body: S.DecomposeIn | None = None) -> S.Decompo
                                            detail="Splitting an objective needs a model. See docs/MODELS.md.").model_dump())
     from proef.problem_tree import decompose_with_agent
     doc = p.get("program") or {}
-    lim = _limits(doc)
+    lim = limits_of(doc)
     objective = ((body and body.objective) or "").strip() or doc.get("objective") or p["name"]
     try:
-        tree = decompose_with_agent(model_from_env(), objective, context=f"program gate: {_gate(doc).label}",
+        tree = decompose_with_agent(model_from_env(), objective, context=f"program gate: {gate_of(doc).label}",
                                     limits=_tree_limits(lim))
     except Exception as exc:  # noqa: BLE001 - the model's reply is untrusted
         raise HTTPException(502, S.Problem(type="decomposition-failed", title="The model's split could not be read",
@@ -106,7 +106,7 @@ def decompose_program(slug: str, body: S.DecomposeIn | None = None) -> S.Decompo
 @router.post("/programs/{slug}/trees", response_model=S.TreeView, status_code=201)
 def start_tree(slug: str, body: S.TreeCreate, request: Request) -> S.TreeView:
     p = _program_or_404(slug)
-    lim = _limits(p.get("program") or {})
+    lim = limits_of(p.get("program") or {})
     left = runs_left(slug, lim)        # the program's other campaigns already hold part of its lab runs
     tree = _build(body.objective, body.nodes, lim, run_budget=left)
     alloc = tree.allocation()
@@ -162,10 +162,10 @@ def start_tree(slug: str, body: S.TreeCreate, request: Request) -> S.TreeView:
 def _leaf_statuses(cid: str) -> tuple[str, dict[str, str]]:
     """(running?|done, {candidate: verdict}) for one leaf's campaign."""
     try:
-        dg, hyps = _digest(cid)
+        dg, hyps = campaign_digest(cid)
     except HTTPException:
         return "gone", {}
-    if dg.status in _RUNNING:
+    if dg.status in PENDING:
         return "running", {}
     verdicts = {(h.candidate or h.head): h.state for h in hyps
                 if h.state in ("confirmed", "validated", "refuted", "abstained")}
@@ -197,7 +197,7 @@ def list_trees(slug: str) -> list[S.TreeView]:
     _program_or_404(slug)
     from proef.adapters.store.sqlite import get_store
     from proef.views import ids as _ids
-    lim = _limits(_program_or_404(slug).get("program") or {})
+    lim = limits_of(_program_or_404(slug).get("program") or {})
     out: list[S.TreeView] = []
     for r in get_store(str(_ids.PROVENANCE_DB)).branch_records(f"programs/{slug}"):
         d = r.decision or {}

@@ -8,7 +8,7 @@ VENV="${CI_CORE_VENV:-/tmp/ci-core}"
 PY="$(command -v python3.12 || ls /opt/homebrew/bin/python3.12 2>/dev/null || command -v python3)"
 if [ ! -x "$VENV/bin/python" ]; then
   "$PY" -m venv "$VENV"
-  "$VENV/bin/pip" install -q pydantic sqlalchemy pytest fastapi httpx python-multipart pytest-xdist   # keep in step with .github/workflows/ci.yml (job: core)
+  "$VENV/bin/pip" install -q pydantic pydantic-settings sqlalchemy pytest fastapi httpx python-multipart pytest-xdist   # keep in step with .github/workflows/ci.yml (job: core)
   "$VENV/bin/pip" install -q -e . --no-deps
 fi
 PROEF_SKIP_DOCKER=1 "$VENV/bin/python" -m pytest tests/ -q -p no:warnings -n "${CI_CORE_WORKERS:-8}" --dist loadscope -rfE "$@"

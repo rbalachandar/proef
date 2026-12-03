@@ -11,7 +11,8 @@ free-text concerns on top — still advisory-only.
 """
 from __future__ import annotations
 
-import os
+from proef.settings import get_settings
+
 
 
 class AdvisoryReviewer:
@@ -19,7 +20,7 @@ class AdvisoryReviewer:
 
     def __init__(self, provider=None):
         self.provider = provider
-        if provider is None and os.environ.get("PROEF_ADVISORY_LLM") == "1":
+        if provider is None and get_settings().advisory_llm:
             try:                       # any configured provider; none configured -> rules only
                 from proef.adapters.models.from_env import model_from_env
                 self.provider = model_from_env()

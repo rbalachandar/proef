@@ -5,9 +5,10 @@ offline stub otherwise. Stamps model_version on every result (P5).
 """
 from __future__ import annotations
 
+from proef.settings import get_settings
+
 import hashlib
 import json
-import os
 import urllib.request
 from typing import Any
 
@@ -19,15 +20,11 @@ class AnthropicProvider:
 
     def __init__(self, model: str | None = None, api_key: str | None = None,
                  base_url: str | None = None):
-        self.model = (model or os.environ.get("PROEF_LLM_MODEL")
-                      or os.environ.get("ANTHROPIC_DEFAULT_SONNET_MODEL")
-                      or os.environ.get("ANTHROPIC_DEFAULT_HAIKU_MODEL")
-                      or "stub-claude")
+        cfg = get_settings()
+        self.model = model or cfg.resolved_llm_model() or "stub-claude"
         self.model_version = self.model
-        self.api_key = api_key or os.environ.get("ANTHROPIC_AUTH_TOKEN")
-        self.base_url = (base_url or os.environ.get("PROEF_LLM_BASE_URL")
-                         or os.environ.get("ANTHROPIC_BASE_URL")
-                         or "https://api.anthropic.com").rstrip("/")
+        self.api_key = api_key or cfg.anthropic_auth_token
+        self.base_url = (base_url or cfg.llm_base_url or cfg.anthropic_base_url or "https://api.anthropic.com").rstrip("/")
         # real-API mode only when a key is present; otherwise offline stub
         self.api_key = self.api_key if self.api_key else None
 

@@ -14,7 +14,7 @@ from pathlib import Path
 from fastapi import APIRouter, File, Form, HTTPException, Request, UploadFile
 
 from proef.api.v1 import schemas as S
-from proef.api.v1.campaigns import _load
+from proef.api.v1.services.campaigns import load_campaign
 from proef.api.v1.deps import read_upload, who
 from proef.core.contracts import Actor, ActorKind, Envelope, EventType
 from proef.core.interfaces import record_for
@@ -42,7 +42,7 @@ def _inspect(eid: str, data: bytes, filename: str, max_response: float | None):
     from proef.views import ids as _ids
     from proef.watch import AutoAnalysisAgent
 
-    _, _, _, branch, recs = _load(eid)
+    _, _, _, branch, recs = load_campaign(eid)
     if not branch:
         raise _problem(409, "no-ledger", "Campaign has no ledger branch yet", eid)
     if not filename.lower().endswith(".csv"):

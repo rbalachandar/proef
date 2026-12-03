@@ -190,7 +190,7 @@ def test_the_engine_never_records_a_decision_a_person_owns(shared_run_0):
 
 
 def test_the_suggestion_is_in_the_record_a_person_reads_and_says_it_ran(shared_run_0):
-    from proef.api.v1.campaigns import _suggestions
+    from proef.api.v1.services.campaigns import suggestions_of as _suggestions
     (_, _, recs, _, _) = shared_run_0.result
     sug = _suggestions(recs)
     by = {s.action + ":" + s.status: s for s in sug.values()}
@@ -263,7 +263,7 @@ def test_the_flag_reaches_the_engine_from_the_workbench_and_the_cli():
 # ---- found by the independent review of Phase 3 ----
 
 def test_a_later_duplicate_cannot_replace_a_valid_suggestion_and_an_unknown_action_is_not_shown_as_accept(tmp_path):
-    from proef.api.v1.campaigns import _suggestions
+    from proef.api.v1.services.campaigns import suggestions_of as _suggestions
 
     def answer(ids):
         return [{"hypothesis_id": ids["C1"], "action": "follow_up", "replicates": 6, "concentrations_uM": GOOD},

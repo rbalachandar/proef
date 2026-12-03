@@ -225,7 +225,7 @@ def test_protein_design_hypotheses_are_registered_against_the_iptm_gate():
 # ---- the ledger shows tool calls ----
 
 def test_tool_calls_show_in_the_activity_feed_and_the_diary():
-    from proef.api.v1.campaigns import activity_items
+    from proef.api.v1.services.campaigns import activity_items
     from proef.diary import build_diary_html
     _, ex, store = _tk()
     ex["submit_assay"](compounds=["A"], assay_type="binding")

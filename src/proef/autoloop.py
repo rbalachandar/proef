@@ -13,9 +13,10 @@ autonomy levels:
 """
 from __future__ import annotations
 
+from proef.settings import get_settings
+
 import json
 import logging
-import os
 import time
 from dataclasses import dataclass, field, replace
 from pathlib import Path
@@ -971,7 +972,7 @@ def run_campaign(cfg: CampaignConfig, lab: Any,
     # announce the branch for live streaming: the API watcher maps the
     # campaign id to this problem branch the moment it exists, so the
     # workbench streams records incrementally instead of at the end
-    _cid = os.environ.get("PROEF_CAMPAIGN_ID")
+    _cid = get_settings().campaign_id
     if _cid:
         announce_branch(_cid, problem.problem_id)
 

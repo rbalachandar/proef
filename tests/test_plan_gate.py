@@ -157,7 +157,7 @@ def test_the_cockpit_reads_a_plan_reviewed_campaign_correctly(tmp_path, monkeypa
 
 
 def test_family_claims_are_not_counted_as_hypotheses_awaiting_an_experiment():
-    from proef.api.v1.campaigns import testable
+    from proef.api.v1.services.campaigns import testable
     cards = [{"key": "fam", "candidate": None, "head": "Reversible binders work"},
              {"key": "h1", "candidate": "H1"}, {"key": "h2", "candidate": "H2"}]
     assert [c["key"] for c in testable(cards)] == ["h1", "h2"] and testable(None) == []

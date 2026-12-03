@@ -95,8 +95,8 @@ class McpSession:
 
         self.gate = gate if gate is not None else _gate_from_env()
         self.approved = set(approved) if approved is not None else _approved_from_env()
-        import os
-        self.modality = modality or os.environ.get("PROEF_MCP_MODALITY") or None
+        from proef.settings import get_settings
+        self.modality = modality or get_settings().mcp_modality or None
         self.branch = "mcp-session"
         self.store = SqliteProvenanceStore()
         self.actor = system_actor("mcp")
@@ -228,14 +228,15 @@ class McpSession:
 
 
 def _approved_from_env() -> set[str]:
-    import os
-    return {c.strip() for c in os.environ.get("PROEF_MCP_APPROVED", "").split(",") if c.strip()}
+    from proef.settings import get_settings
+    return get_settings().mcp_approved_tools()
 
 
 def _gate_from_env() -> Any:
-    import os
     import re
-    raw = os.environ.get("PROEF_MCP_GATE", "").strip()
+
+    from proef.settings import get_settings
+    raw = (get_settings().mcp_gate or "").strip()
     m = re.fullmatch(r"([A-Za-z_][\w]*)\s*(<=|>=|<|>)\s*([0-9.eE+-]+)", raw)
     if not m:
         return None

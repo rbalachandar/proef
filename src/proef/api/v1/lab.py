@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Request
 
 from proef.api.v1 import schemas as S
 from proef.api.v1.deps import who
-from proef.api.v1.governance import _state as halt_state
+from proef.api.v1.services.halt import halt_state
 
 router = APIRouter(prefix="/lab", tags=["lab"])
 

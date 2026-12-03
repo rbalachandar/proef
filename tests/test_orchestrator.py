@@ -234,7 +234,7 @@ def test_no_tool_a_model_is_given_can_reach_the_halt_or_pause_state():
 
 
 def test_the_orchestrators_choices_and_an_early_end_show_in_the_campaign_feed(tmp_path):
-    from proef.api.v1.campaigns import activity_items
+    from proef.api.v1.services.campaigns import activity_items
     report, recs, _ = _orch_run(tmp_path, [{"action": "stop", "why": "enough evidence"}])
     text = " | ".join(i.text for i in activity_items(recs))
     assert "After round 1: the model chose stop: enough evidence" in text and "Campaign ended early by the orchestrator" in text
@@ -308,7 +308,7 @@ def test_time_spent_waiting_for_a_person_does_not_count_against_the_wall_clock(t
 def test_the_programs_time_limit_reaches_the_engine():
     from proef.api.launch import build_cfg
     from proef.api.v1 import schemas as S
-    from proef.api.v1.programs import campaign_doc
+    from proef.api.v1.services.programs import campaign_doc
     from proef.cli import _campaign_from_doc
     p = {"slug": "s", "name": "n", "program": {"objective": "o", "metric": "ic50_um", "direction": "min", "gate_value": 20, "unit": "uM",
                                                 "limits": {"max_wall_minutes": 2}}}

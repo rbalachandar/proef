@@ -9,8 +9,9 @@ examples. Model version is pinned on every prediction (P5).
 """
 from __future__ import annotations
 
+from proef.settings import get_settings
+
 import json
-import os
 import re
 import urllib.request
 from typing import Any
@@ -21,13 +22,10 @@ class AnthropicLLMPolicy:
 
     def __init__(self, model: str | None = None, base_url: str | None = None,
                  token: str | None = None, max_examples: int | None = None):
-        self.model = (model or os.environ.get("PROEF_LLM_MODEL")
-                      or os.environ.get("ANTHROPIC_DEFAULT_SONNET_MODEL")
-                      or os.environ.get("ANTHROPIC_DEFAULT_HAIKU_MODEL"))
-        self.base_url = (base_url or os.environ.get("PROEF_LLM_BASE_URL")
-                         or os.environ.get("ANTHROPIC_BASE_URL", "")).rstrip("/")
-        self.token = (token or os.environ.get("PROEF_LLM_TOKEN")
-                      or os.environ.get("ANTHROPIC_AUTH_TOKEN") or "")
+        cfg = get_settings()
+        self.model = model or cfg.resolved_llm_model()
+        self.base_url = (base_url or cfg.resolved_llm_base_url()).rstrip("/")
+        self.token = token or cfg.resolved_llm_token()
         self.max_examples = max_examples
         if not (self.model and self.base_url and self.token):
             raise RuntimeError(

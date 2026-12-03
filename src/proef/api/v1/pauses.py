@@ -9,27 +9,12 @@ from fastapi import APIRouter, HTTPException, Request
 
 from proef import program as program_cfg
 from proef.api.v1 import schemas as S
-from proef.api.v1.campaigns import _load, problem_id_for
+from proef.api.v1.services.campaigns import load_campaign, problem_id_for
 from proef.api.v1.deps import who
+from proef.api.v1.services.pauses import pause_state
 from proef.governance import PauseRegistry
 
 router = APIRouter(tags=["governance"])
-
-
-def pause_state(entry: dict | None) -> S.PauseState | None:
-    if not entry:
-        return None
-    scope = str(entry.get("scope", ""))
-    return S.PauseState(scope=scope, kind="program" if scope.startswith("program:") else "campaign",
-                        reason=entry.get("reason") or "", by=entry.get("by") or "someone", ts=entry.get("ts"))
-
-
-def pauses_for(problem_id: str | None, slug: str | None) -> tuple[S.PauseState | None, S.PauseState | None]:
-    """(this campaign's own pause, the pause on its program) for the detail views."""
-    act = PauseRegistry().active()
-    own = act.get(f"campaign:{problem_id}") if problem_id else None
-    prog = act.get(f"program:{slug}") if slug else None
-    return pause_state(own), pause_state(prog)
 
 
 def _seal(branch: str, user: str, decision: dict) -> None:
@@ -67,7 +52,7 @@ def pause_program(slug: str, body: S.PauseIn, request: Request) -> S.PauseResult
 
 @router.post("/campaigns/{eid}/pause", response_model=S.PauseResult)
 def pause_campaign(eid: str, body: S.PauseIn, request: Request) -> S.PauseResult:
-    _, _, detail, branch, _ = _load(eid)
+    _, _, detail, branch, _ = load_campaign(eid)
     pid = problem_id_for(eid, detail)
     if not pid:
         raise HTTPException(409, S.Problem(

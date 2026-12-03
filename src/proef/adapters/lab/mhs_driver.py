@@ -16,8 +16,9 @@ will be firmed up against the real spec.
 """
 from __future__ import annotations
 
+from proef.settings import get_settings
+
 import json
-import os
 import urllib.request
 from typing import Any
 
@@ -32,7 +33,7 @@ class MhsDriverLab:
 
     def __init__(self, mhs_url: str | None = None, device_id: str = "mhs-device",
                  name: str = "MHS device", timeout_s: int = 30, **_: Any) -> None:
-        self.mhs_url = (mhs_url or os.environ.get("MHS_URL", "")).rstrip("/")
+        self.mhs_url = (mhs_url or get_settings().mhs_url or "").rstrip("/")
         if not self.mhs_url:
             raise ValueError(
                 "MHS adapter needs `mhs_url` (or MHS_URL env) pointing at the "

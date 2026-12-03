@@ -9,9 +9,9 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from proef.api.v1 import schemas as S
-from proef.api.v1.campaigns import _PID, _program_index, campaign_for_problem, plan_of
+from proef.api.v1.services.campaigns import PROBLEM_ID, campaign_for_problem, plan_of, program_index
 from proef.api.v1.deps import who
-from proef.api.v1.programs import collect
+from proef.api.v1.services.programs import collect
 
 router = APIRouter(prefix="/inbox", tags=["inbox"])
 
@@ -21,7 +21,7 @@ def _approval_items() -> list[S.InboxItem]:
     from proef.paths import APPROVALS_FILE
     out = []
     for k, v in ApprovalInbox(str(APPROVALS_FILE)).state().items():
-        m = _PID.search(v.get("title", ""))
+        m = PROBLEM_ID.search(v.get("title", ""))
         camp = campaign_for_problem(m.group(1)) if m else None
         out.append(S.InboxItem(
             id=k, kind="approval", title=v["title"], detail=v.get("detail", ""),
@@ -72,7 +72,7 @@ def list_inbox(status: str = Query("pending", pattern="^(pending|all)$"),
     """A decision belongs to a CAMPAIGN (its lab submission or its abstained
     candidate); a program sees the decisions of all its campaigns."""
     items = _approval_items() + _review_items()
-    progs = _program_index()
+    progs = program_index()
     for i in items:
         i.program = progs.get(i.campaign_id) if i.campaign_id else None
     if program:
@@ -104,7 +104,7 @@ def _seal(item_id: str, title: str, body: S.DecisionIn, user: str) -> None:
     """A human approval is a governance event: seal it in the campaign's
     hash-chained branch under the approver's name (the approvals log alone is
     not tamper-evident)."""
-    m = _PID.search(title)
+    m = PROBLEM_ID.search(title)
     if not m:
         return
     from proef.adapters.store.sqlite import get_store
@@ -115,5 +115,5 @@ def _seal(item_id: str, title: str, body: S.DecisionIn, user: str) -> None:
         Envelope(experiment_branch_id=f"problem/{m.group(1)}"),
         EventType.gate_decision, Actor(kind=ActorKind.human, id=user),
         decision={"kind": "human_approval", "approval_id": item_id,
-                  "title": _PID.sub("", title).strip(), "approve": body.approve,
+                  "title": PROBLEM_ID.sub("", title).strip(), "approve": body.approve,
                   "note": body.note[:500], **({"removed": body.exclude} if body.exclude else {})}))

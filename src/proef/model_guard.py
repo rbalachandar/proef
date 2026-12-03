@@ -7,8 +7,9 @@ and each refusal is a ledger record.
 """
 from __future__ import annotations
 
+from proef.settings import get_settings
+
 import hashlib
-import os
 import time
 from dataclasses import replace
 from typing import Any
@@ -97,7 +98,7 @@ class ModelGuard:
             self._refuse(role, f"[halt] operator stop-condition engaged: {halt.get('reason', '')}", "halt_refusal")
         pause = self.gov.get("pause")
         if pause is not None:
-            prog = os.environ.get("PROEF_PROGRAM")
+            prog = get_settings().program
             if prog:
                 from proef.program import _slug
                 prog = _slug(prog)

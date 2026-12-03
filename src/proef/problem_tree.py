@@ -14,6 +14,8 @@ program is working?" is answerable from the chain.
 """
 from __future__ import annotations
 
+from proef.settings import get_settings
+
 import json
 import uuid
 from typing import Any
@@ -404,13 +406,12 @@ def default_hypotheses(tree: "ProblemTree", candidates: list[str]) -> dict[str, 
 
 def _record_root(tree, store, root_branch: str, say) -> None:
     """Root problem record (+ the program link when launched from one)."""
-    import os as _os
 
     from proef.core.contracts import Envelope, EventType
     from proef.core.interfaces import record_for, system_actor
     # launched from a program (workbench dialog): link the tree root to
     # it once, in provenance — the workspace nests on this record
-    _bn_prog = _os.environ.get("PROEF_PROGRAM")
+    _bn_prog = get_settings().program
     if _bn_prog:
         try:
             from proef import program as _program
@@ -497,14 +498,13 @@ def _register_leaf(tree, leaf, leaf_eid: str, leaf_log, autonomy: str,
         _ws = WizardStore()
         _eid = leaf_eid
         _root_name = tree.root.objective.split(":")[0].strip()[:40]
-        import os as _os
         _status = ("completed" if leaf.status == "achieved"
                    else ("failed" if leaf.status == "failed"
                          else "verdict_recorded"))
         _ws.register_agent(
             _eid, f"{leaf.objective} · sub-problem of {_root_name}",
             log=str(leaf_log), autonomy=autonomy, status=_status)
-        _bn_prog = _os.environ.get("PROEF_PROGRAM")
+        _bn_prog = get_settings().program
         if _bn_prog:
             try:
                 from proef import program as _program

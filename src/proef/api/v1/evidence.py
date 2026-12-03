@@ -17,7 +17,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from proef import anchor as anchor_mod
 from proef.api.v1 import schemas as S
 from proef.api.v1 import system as system_mod
-from proef.api.v1.campaigns import _load, campaign_for_problem
+from proef.api.v1.services.campaigns import campaign_for_problem, load_campaign
 from proef.views import ids as _ids
 
 router = APIRouter(prefix="/evidence", tags=["evidence"])
@@ -115,7 +115,7 @@ def create_anchor() -> S.AnchorView:
 @router.get("/export/{eid}")
 def export(eid: str, kind: str = Query("report", pattern="^(report|notebook|eln)$")):
     """A campaign's record as a shareable file."""
-    _, _, _, branch, recs = _load(eid)
+    _, _, _, branch, recs = load_campaign(eid)
     if not recs or not branch:
         raise HTTPException(404, S.Problem(
             type="no-records", title="This campaign has no records").model_dump())

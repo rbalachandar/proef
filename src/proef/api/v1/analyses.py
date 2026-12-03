@@ -293,7 +293,7 @@ def attach(aid: str, body: S.AnalysisAttachIn, request: Request) -> S.AnalysisVi
     verdict, and simulated/predicted data cannot be attached as measured."""
     import time
 
-    from proef.api.v1.campaigns import _load
+    from proef.api.v1.services.campaigns import load_campaign
     doc = _doc(aid)
     r = doc.get("result")
     if r is None:
@@ -306,7 +306,7 @@ def attach(aid: str, body: S.AnalysisAttachIn, request: Request) -> S.AnalysisVi
         raise _problem(409, "proxy-evidence", "Not measured data",
                        f"This analysis is marked '{origin}'. Only measured or historical data "
                        "can be attached as evidence.")
-    _, _, _, branch, _ = _load(body.campaign_id)
+    _, _, _, branch, _ = load_campaign(body.campaign_id)
     if not branch:
         raise _problem(409, "no-ledger", "Campaign has no ledger branch yet", body.campaign_id)
     user = who(request)

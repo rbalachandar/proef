@@ -6,8 +6,9 @@ Set NCBI_API_KEY env for higher rate limits (10 req/s vs 3 req/s).
 """
 from __future__ import annotations
 
+from proef.settings import get_settings
+
 import json
-import os
 import time
 import urllib.parse
 import urllib.request
@@ -23,7 +24,7 @@ class PubMedAdapter:
 
     def __init__(self, api_key: str | None = None, tool: str = "proef",
                  email: str = "", delay_secs: float = 0.5):
-        self.api_key = api_key or os.environ.get("NCBI_API_KEY", "")
+        self.api_key = api_key or get_settings().ncbi_api_key or ""
         self.tool = tool
         self.email = email
         self._delay = delay_secs if not self.api_key else max(delay_secs, 0.12)

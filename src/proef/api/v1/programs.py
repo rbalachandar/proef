@@ -8,7 +8,6 @@ the best result so far".
 """
 from __future__ import annotations
 
-import threading
 import time
 
 from fastapi import APIRouter, HTTPException, Request
@@ -16,138 +15,28 @@ from fastapi import APIRouter, HTTPException, Request
 from proef import program as program_cfg
 from proef.api.v1 import schemas as S
 from proef.api.v1.deps import who
-from proef.api.v1.pauses import pauses_for
+from proef.api.v1.services.pauses import pauses_for
+from proef.api.v1.services.campaigns import (load_campaign, workbench_store)
+from proef.api.v1.services.programs import (CLAIMED, best_of, campaign_digest, campaign_doc, collect, gate_of, limits_of,
+                                            runs_left)
+from proef.api.v1.services.status import ACTIVE
 from proef.api.launch import spawn_campaign
-from proef.api.v1.campaigns import (_funnel, _load, _reviews, _status, _suggestions,
-                                       _summary_of, _ws, testable)
-from proef.views.ids import row_status
 
 router = APIRouter(tags=["programs"])
 
-_CLAIMED = ("confirmed", "validated")
-_RUNNING = ("running", "executing")
 
 
-def _gate(doc: dict) -> S.Gate:
-    direction = program_cfg.gate_direction(doc)
-    value = doc.get("gate_value")
-    if value is None:
-        try:
-            value = program_cfg.gate_threshold_um(doc)
-        except Exception:
-            value = None
-    metric = program_cfg.gate_metric(doc)
-    unit = program_cfg.gate_unit(doc)
-    from proef.derivation import criteria_label, metric_label
-    label = metric_label(metric)
-    if value is not None:
-        label = criteria_label(metric, direction, value)
-    if unit and "(" not in label:
-        label += f" {unit}"
-    return S.Gate(metric=metric, direction=direction,
-                  threshold=float(value) if value is not None else None,
-                  unit=unit, label=label)
-
-
-def _limits(doc: dict) -> S.Limits:
-    """A program's caps; programs created before limits existed get the defaults."""
-    try:
-        return S.Limits(**(doc.get("limits") or {}))
-    except Exception:  # noqa: BLE001 - a malformed stored value must not hide the program
-        return S.Limits()
-
-
-_DIGEST_TTL = 30.0           # seconds: a safety net for what the change token does not see (a program renamed, a spec edited)
-_DIGEST_MAX = 2000
-_digests: dict[str, tuple[tuple, float, S.CampaignDigest, list]] = {}
-_digests_lock = threading.Lock()
-
-
-def _digest(eid: str):
-    """(CampaignDigest, [hypotheses]) for one campaign, no chain verify.
-
-    Building one reads and parses the campaign's whole ledger branch, and the workbench asks for every campaign's
-    several times a minute per open tab. So it is cached against `change_token` (registry row, live status, ledger
-    branch version): while none of those moved, the answer is the same one. Callers get their own copy, because
-    they attach to it (`dg.best`)."""
-    from proef.views.experiment import change_token
-    token = change_token(eid, _ws())
-    now = time.time()
-    if token is not None:
-        with _digests_lock:
-            hit = _digests.get(eid)
-        if hit and hit[0] == token and now - hit[1] < _DIGEST_TTL:
-            return hit[2].model_copy(deep=True), [h.model_copy(deep=True) for h in hit[3]]
-    ws, row, detail, branch, recs = _load(eid)
-    reviews = _reviews(recs)
-    suggestions = _suggestions(recs)
-    hyps = [_summary_of(c, None, reviews, suggestions) for c in testable(detail.get("cards"))]
-    status = _status(detail.get("status") or row_status(row), recs)
-    runs = sum(1 for r in recs if r.event_type.value == "lab_run" and (r.decision or {}).get("run_id"))
-    dg = S.CampaignDigest(
-        id=eid, title=detail.get("objective") or row.get("question") or eid,
-        status=status, updated_at=row.get("updated_at"),
-        funnel=_funnel(hyps), runs_used=runs)
-    if token is not None:
-        with _digests_lock:
-            if len(_digests) >= _DIGEST_MAX:
-                _digests.pop(next(iter(_digests)))         # the oldest entry
-            _digests[eid] = (token, now, dg, hyps)
-    return dg.model_copy(deep=True), [h.model_copy(deep=True) for h in hyps]
-
-
-def runs_committed(slug: str, lim: S.Limits) -> int:
-    """Lab runs the program's campaigns have used or still hold in reserve. A campaign in progress reserves its
-    whole budget (read from the config it was launched with; the program cap if that is gone), so parallel
-    campaigns cannot together promise more than `max_lab_runs`. A finished one counts only what it used."""
-    import json
-    from proef.paths import CAMPAIGN_DIR
-    total = 0
-    for link in program_cfg.links_for(slug):
-        if link["role"] != "leaf" or link["eid"].startswith("hand-"):
-            continue                      # a hand run never submits to a lab
-        try:
-            dg, _ = _digest(link["eid"])
-        except HTTPException:
-            continue
-        if dg.status not in _RUNNING:
-            total += dg.runs_used
-            continue
-        try:
-            held = int(json.loads((CAMPAIGN_DIR / f"{link['eid']}.json").read_text())["budget"]["max_total_runs"])
-        except Exception:  # noqa: BLE001 - no readable config: assume it may use the whole cap
-            held = lim.max_lab_runs
-        total += max(dg.runs_used, held)
-    return total
-
-
-def runs_left(slug: str, lim: S.Limits) -> int:
-    return max(0, lim.max_lab_runs - runs_committed(slug, lim))
-
-
-def _best(hyps, direction: str, cid: str, title: str) -> S.BestResult | None:
-    claimed = [h for h in hyps if h.state in _CLAIMED
-               and h.verdict and h.verdict.observed is not None]
-    pool = claimed or [h for h in hyps if h.verdict
-                       and h.verdict.observed is not None]
-    if not pool:
-        return None
-    pick = (min if direction == "min" else max)(
-        pool, key=lambda h: h.verdict.observed)
-    return S.BestResult(campaign_id=cid, campaign_title=title,
-                        candidate=pick.head, state=pick.state,
-                        observed=pick.verdict.observed, ci=pick.verdict.ci)
 
 
 def _next_steps(p, digests, goal: S.Goal, gate: S.Gate,
                 unresolved: list[str]) -> list[S.NextStep]:
     """What a sensible scientist would do next, from the evidence alone."""
-    from proef.api.v1.campaigns import pending_approvals, problem_id_for
+    from proef.api.v1.services.campaigns import pending_approvals, problem_id_for
     steps: list[S.NextStep] = []
     waiting = 0
     for link in program_cfg.links_for(p["slug"]):
         try:
-            _, _, detail, _, _ = _load(link["eid"])
+            _, _, detail, _, _ = load_campaign(link["eid"])
         except HTTPException:
             continue
         waiting += len(pending_approvals(problem_id_for(link["eid"], detail)))
@@ -169,7 +58,7 @@ def _next_steps(p, digests, goal: S.Goal, gate: S.Gate,
                 title=f"Submit plate results for “{d.title}”",
                 detail="Its gate is registered. Run the plate, export a CSV, and submit it: "
                        "it is judged against that gate."))
-    running = sum(d.status in _RUNNING for d in digests)
+    running = sum(d.status in ACTIVE for d in digests)
     if not digests:
         steps.append(S.NextStep(kind="start", action="launch",
                                 title="Start the first campaign",
@@ -191,17 +80,17 @@ def _next_steps(p, digests, goal: S.Goal, gate: S.Gate,
 
 def _program(p: dict, with_detail: bool):
     doc = p.get("program") or {}
-    gate = _gate(doc)
+    gate = gate_of(doc)
     direction = gate.direction or "min"
     digests, results, all_best, unresolved = [], [], [], []
     for link in program_cfg.links_for(p["slug"]):
         if link["role"] != "leaf":
             continue                      # campaign roots are containers
         try:
-            dg, hyps = _digest(link["eid"])
+            dg, hyps = campaign_digest(link["eid"])
         except HTTPException:
             continue                      # registry row gone (purged)
-        dg.best = _best(hyps, direction, dg.id, dg.title)
+        dg.best = best_of(hyps, direction, dg.id, dg.title)
         digests.append(dg)
         if dg.best:
             all_best.append(dg.best)
@@ -214,7 +103,7 @@ def _program(p: dict, with_detail: bool):
                     hypothesis_id=h.id, campaign_id=dg.id, campaign_title=dg.title,
                     candidate=h.head, state=h.state,
                     observed=h.verdict.observed, ci=h.verdict.ci))
-    claimed = [b for b in all_best if b.state in _CLAIMED]
+    claimed = [b for b in all_best if b.state in CLAIMED]
     pool = claimed or all_best
     best = (min if direction == "min" else max)(
         pool, key=lambda b: b.observed) if pool else None
@@ -226,10 +115,10 @@ def _program(p: dict, with_detail: bool):
                   judged=sum(x.judged for x in f))
     base = dict(
         slug=p["slug"], name=p["name"], objective=doc.get("objective") or None,
-        modality=doc.get("modality") or None, mode=p.get("mode"), limits=_limits(doc), gate=gate,
+        modality=doc.get("modality") or None, mode=p.get("mode"), limits=limits_of(doc), gate=gate,
         pause=pauses_for(None, p["slug"])[1],
         goal=goal, campaigns=len(digests),
-        running=sum(d.status in _RUNNING for d in digests),
+        running=sum(d.status in ACTIVE for d in digests),
         updated_at=max((d.updated_at or 0 for d in digests), default=None))
     if not with_detail:
         return S.ProgramSummary(**base)
@@ -254,17 +143,6 @@ def get_program(slug: str) -> S.ProgramDetail:
     return _program(p, True)
 
 
-def collect():
-    """[(CampaignDigest, [HypothesisSummary])] for every live campaign."""
-    out = []
-    for row in _ws().ongoing() + _ws().finished(500):
-        if (row.get("payload") or {}).get("archived"):
-            continue
-        try:
-            out.append(_digest(row["id"]))
-        except HTTPException:
-            continue
-    return out
 
 
 @router.post("/programs", response_model=S.ProgramSummary, status_code=201)
@@ -287,7 +165,6 @@ def _hand_run(p: dict, doc: dict, body: S.CampaignCreate, user: str) -> S.Campai
     """A campaign the scientist runs at the bench: the program's gate is
     pre-registered on every candidate NOW; plates are submitted later and judged
     by that gate (see results.py). Nothing is spawned."""
-    import time
     import uuid
 
     from proef.adapters.store.sqlite import get_store
@@ -301,7 +178,7 @@ def _hand_run(p: dict, doc: dict, body: S.CampaignCreate, user: str) -> S.Campai
         raise HTTPException(422, S.Problem(
             type="candidates-required", title="Candidates are required",
             detail="A hand-run campaign needs at least one candidate.").model_dump())
-    gate = _gate(doc)
+    gate = gate_of(doc)
     if gate.threshold is None:
         raise HTTPException(409, S.Problem(
             type="no-gate", title="This program has no numeric gate",
@@ -324,7 +201,7 @@ def _hand_run(p: dict, doc: dict, body: S.CampaignCreate, user: str) -> S.Campai
         "kind": "hand_run", "candidates": cands, "gate": gate.label,
         "note": "criteria registered before any data; plates are submitted by a person and judged against them"}))
     cid = f"hand-{int(time.time())}-{uuid.uuid4().hex[:4]}"
-    ws = _ws()
+    ws = workbench_store()
     ws.register_agent(cid, objective, "", autonomy="observe")
     ws.link_problem(cid, pid)
     program_cfg.link_leaf(p["name"], cid, campaign_root=None, question=objective, status="executing")
@@ -332,32 +209,6 @@ def _hand_run(p: dict, doc: dict, body: S.CampaignCreate, user: str) -> S.Campai
                              program=S.ProgramRef(slug=p["slug"], name=p["name"]))
 
 
-def campaign_doc(p: dict, body: S.CampaignCreate, *, runs: int | None = None, hypotheses: int | None = None,
-                 model_calls: int | None = None) -> dict:
-    """The engine config for one campaign: the program's gate and caps, narrowed by what the request asks for.
-    `runs`/`hypotheses`/`model_calls` carry a research tree leaf's own slice of the program's budget."""
-    lim = _limits(p.get("program") or {})
-    doc = {**(p.get("program") or {}), "autonomy": body.autonomy,
-           # a campaign may ask for less than the program allows, never more
-           "k": min(body.k or lim.breadth, lim.breadth),
-           "rounds": min(body.rounds or min(2, lim.max_rounds), lim.max_rounds),
-           "replan": bool(body.replan and not [c for c in body.candidates if c.strip()]),
-           "followups": bool(body.followups and not [c for c in body.candidates if c.strip()]),
-           "orchestrator": body.orchestrator if not [c for c in body.candidates if c.strip()] else "fixed",
-           "max_families": lim.max_families, "max_variants_per_family": lim.max_variants_per_family,
-           "budget": {"max_total_runs": min(runs or lim.max_lab_runs, lim.max_lab_runs),
-                      "max_hypotheses_total": min(hypotheses or lim.max_hypotheses, lim.max_hypotheses),
-                      "max_model_calls": min(model_calls or lim.max_model_calls, lim.max_model_calls),
-                      **({"wall_clock_secs": float(lim.max_wall_minutes * 60)} if lim.max_wall_minutes else {})},
-           "candidates": ",".join(c.strip() for c in body.candidates if c.strip())}
-    if body.objective:
-        doc["objective"] = body.objective
-    if body.sub_problem is not None:
-        sp = body.sub_problem
-        doc["objective"] = sp.objective
-        if sp.metric and sp.gate is not None:
-            doc.update(custom=True, metric=sp.metric, direction=sp.direction, gate_value=sp.gate, unit=sp.unit or "")
-    return doc
 
 
 @router.post("/programs/{slug}/campaigns", response_model=S.CampaignSummary,
@@ -380,7 +231,7 @@ def launch_campaign(slug: str, body: S.CampaignCreate, request: Request) -> S.Ca
                 detail="With no candidates, a model proposes the hypotheses. Name the candidates "
                        "yourself, or set PROEF_LLM_MODEL, PROEF_LLM_TOKEN and PROEF_LLM_BASE_URL "
                        "(PROEF_LLM_API=openai for OpenAI-compatible endpoints) and restart.").model_dump())
-    left = runs_left(slug, _limits(p.get("program") or {}))
+    left = runs_left(slug, limits_of(p.get("program") or {}))
     if left < 1:
         raise HTTPException(409, S.Problem(
             type="program-budget-exhausted", title="The program has no lab runs left",
@@ -409,7 +260,7 @@ def today() -> S.Today:
               for l in program_cfg.links_for(p["slug"])}
     standalone, abstentions, running = [], [], 0
     for dg, hyps in collect():
-        running += dg.status in _RUNNING
+        running += dg.status in ACTIVE
         abst = [h.head for h in hyps if h.state == "abstained" and h.review is None]
         if abst:
             abstentions.append(S.AbstentionNote(

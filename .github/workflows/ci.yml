@@ -34,7 +34,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install pydantic sqlalchemy fastapi httpx python-multipart ty && pip install -e . --no-deps
+      - run: pip install pydantic pydantic-settings sqlalchemy fastapi httpx python-multipart ty && pip install -e . --no-deps
       - run: ty check --exit-zero-on-warning --python "$(python -c 'import sys; print(sys.prefix)')" src
 
   core:  # P1: fast, dependency-light, no network
@@ -43,7 +43,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install pydantic sqlalchemy pytest pytest-xdist fastapi httpx python-multipart && pip install -e . --no-deps
+      - run: pip install pydantic pydantic-settings sqlalchemy pytest pytest-xdist fastapi httpx python-multipart && pip install -e . --no-deps
       - name: Unit suite (offline — live docker contract has its own job)
         env: {PROEF_SKIP_DOCKER: "1"}
         # parallel workers; --dist loadscope keeps a module on one worker so its shared scenario fixtures are computed once. --durations shows where the time goes
@@ -55,7 +55,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install pydantic sqlalchemy pytest fastapi httpx python-multipart && pip install -e . --no-deps
+      - run: pip install pydantic pydantic-settings sqlalchemy pytest fastapi httpx python-multipart && pip install -e . --no-deps
       - run: python -m pytest tests/test_api.py tests/test_views.py -q
 
   web:  # React SPA: typecheck + production build
@@ -79,7 +79,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install pydantic sqlalchemy pytest pytest-xdist pyyaml numpy fastapi httpx python-multipart rdkit labmcp-mettler-toledo labmcp-ika && pip install -e . --no-deps
+      - run: pip install pydantic pydantic-settings sqlalchemy pytest pytest-xdist pyyaml numpy fastapi httpx python-multipart rdkit labmcp-mettler-toledo labmcp-ika && pip install -e . --no-deps
       - name: Full flow (all layers)
         run: python examples/demo_full_flow.py
       - name: Provenance audit
@@ -98,7 +98,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install pydantic sqlalchemy pytest && pip install -e . --no-deps
+      - run: pip install pydantic pydantic-settings sqlalchemy pytest && pip install -e . --no-deps
       - name: Fetch MoleculeNet datasets (models tier cache)
         run: |
           mkdir -p .data
@@ -118,7 +118,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install pydantic sqlalchemy && pip install -e . --no-deps
+      - run: pip install pydantic pydantic-settings sqlalchemy && pip install -e . --no-deps
       - run: |
           python -m proef.cli fixtures verify case-studies/01-egfr-blind-reproduction
           python -m proef.cli fixtures verify case-studies/02-az3246-hpk1
@@ -139,7 +139,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install pydantic sqlalchemy pytest scikit-learn rdkit && pip install -e . --no-deps
+      - run: pip install pydantic pydantic-settings sqlalchemy pytest scikit-learn rdkit && pip install -e . --no-deps
       - run: python case-studies/01-egfr-blind-reproduction/run.py
 
   sandbox-docker:  # S-T3 2b: live-kernel verification — no daemon = fail loud
@@ -149,7 +149,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
-      - run: pip install pydantic sqlalchemy pytest && pip install -e . --no-deps
+      - run: pip install pydantic pydantic-settings sqlalchemy pytest && pip install -e . --no-deps
       - name: Wait for the docker daemon
         run: timeout 120 sh -c 'until docker info >/dev/null 2>&1; do sleep 2; done'
       - name: Live sandbox contract (egress, caps, ceilings, COW forks, cleanup)

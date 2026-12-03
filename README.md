@@ -91,7 +91,7 @@ configuration. For the same flow with the enforcement column, see
 ## Installation
 
 ```sh
-pip install proef                 # core (pydantic, SQLAlchemy) + the `proef` CLI
+pip install proef                 # core (pydantic, pydantic-settings, SQLAlchemy) + the `proef` CLI
 pip install "proef[api]"          # + the REST API (FastAPI). The web workbench UI is
                                   # not in the wheel yet: run it from a checkout (`make run`)
 pip install "proef[dev]"          # + test dependencies

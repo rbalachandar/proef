@@ -480,7 +480,7 @@ def test_a_research_plan_is_reviewed_in_the_inbox_and_removals_are_sealed(client
 def test_a_declined_plan_gives_the_campaign_an_honest_status():
     from types import SimpleNamespace as NS
 
-    from proef.api.v1.campaigns import _status
+    from proef.api.v1.services.campaigns import campaign_status as _status
     rec = lambda d: NS(event_type=NS(value="gate_decision"), decision=d, artifact=None)
     assert _status("executing", [rec({"kind": "plan_decision", "approved": False})]) == "declined"
     assert _status("executing", [rec({"kind": "plan_decision", "approved": True})]) == "executing"
@@ -499,7 +499,7 @@ def test_a_running_campaign_shows_what_it_is_waiting_for_on_its_own_page(client,
     d = client.get(f"/api/v1/campaigns/{eid}").json()
     assert d["problem_id"] == "prob-announced-1"
     assert [a["id"] for a in d["awaiting_approvals"]] == [aid] and d["awaiting_approvals"][0]["plan"]["n_hypotheses"] == 1
-    from proef.api.v1.campaigns import problem_id_for
+    from proef.api.v1.services.campaigns import problem_id_for
     assert problem_id_for("x", {"agent": {"problem_id": "prob-real"}}) == "prob-real"     # a recorded id wins
 
 
@@ -660,10 +660,10 @@ def test_a_programs_lab_runs_are_shared_by_its_campaigns(client, seeded, monkeyp
     launched = []
     monkeypatch.setattr("proef.api.v1.programs.spawn_campaign",
                         lambda doc, name: launched.append(doc) or "cmp-b")
-    monkeypatch.setattr("proef.api.v1.programs.runs_committed", lambda slug, lim: 17)
+    monkeypatch.setattr("proef.api.v1.services.programs.runs_committed", lambda slug, lim: 17)
     assert client.post("/api/v1/programs/v1-prog/campaigns", json={"candidates": ["A-1"]}).status_code == 201
     assert launched[-1]["budget"]["max_total_runs"] == 3          # only the remainder, not the whole cap
-    monkeypatch.setattr("proef.api.v1.programs.runs_committed", lambda slug, lim: 20)
+    monkeypatch.setattr("proef.api.v1.services.programs.runs_committed", lambda slug, lim: 20)
     r = client.post("/api/v1/programs/v1-prog/campaigns", json={"candidates": ["A-1"]})
     assert r.status_code == 409 and r.json()["detail"]["type"] == "program-budget-exhausted"
 
@@ -676,11 +676,11 @@ def test_a_split_divides_only_what_the_program_has_left(client, monkeypatch):
     _model(monkeypatch, [SPLIT])
     nodes = [{"id": "a", "objective": "Potent against the target", "metric": "ic50_um", "gate": 2},
              {"id": "b", "objective": "Soluble enough to dose", "metric": "solubility_uM", "direction": "max", "gate": 50}]
-    monkeypatch.setattr("proef.api.v1.programs.runs_committed", lambda s, lim: 6)   # 6 of 12 left
+    monkeypatch.setattr("proef.api.v1.services.programs.runs_committed", lambda s, lim: 6)   # 6 of 12 left
     r = client.post(f"/api/v1/programs/{slug}/trees", json={"objective": "x inhibitor", "nodes": nodes})
     assert r.status_code == 201 and r.json()["run_budget"] == 6, r.text
     assert sum(d["budget"]["max_total_runs"] for d in launched) <= 6
-    monkeypatch.setattr("proef.api.v1.programs.runs_committed", lambda s, lim: 9)   # 3 left: 2 leaves need 4
+    monkeypatch.setattr("proef.api.v1.services.programs.runs_committed", lambda s, lim: 9)   # 3 left: 2 leaves need 4
     n = len(launched)
     r = client.post(f"/api/v1/programs/{slug}/trees", json={"objective": "x inhibitor", "nodes": nodes})
     assert r.status_code == 409 and r.json()["detail"]["type"] == "program-budget-exhausted"

@@ -7,8 +7,9 @@ a model proposes which of those fit each hypothesis, and CODE validates the choi
 """
 from __future__ import annotations
 
+from proef.settings import get_settings
+
 import math
-import os
 import threading
 from dataclasses import dataclass, field
 from typing import Any, Callable
@@ -101,7 +102,7 @@ class PredictorRegistry:
                             "reason": f"'{name}' is not a prediction tool this campaign may use"})
                 continue
             base["version"] = spec.version
-            if not spec.trusted and os.environ.get("PROEF_ALLOW_UNSANDBOXED_TOOLS") != "1":
+            if not spec.trusted and not get_settings().allow_unsandboxed_tools:
                 # tools run in this process with this process's access. Until the sandbox lanes exist (S-T3 1d/1e), only
                 # first-party tools run, unless the operator explicitly accepts the risk
                 out.append({**base, "status": "untrusted_tool",

@@ -15,8 +15,9 @@ Non-commercial use only; not for clinical decision-making (DeepMind ToU).
 """
 from __future__ import annotations
 
+from proef.settings import get_settings
+
 import hashlib
-import os
 from typing import Any
 
 from pydantic import BaseModel, Field
@@ -101,7 +102,7 @@ class AtlasAPI:
         except ImportError as exc:
             raise ImportError(
                 "install the AlphaGenome client: pip install alphagenome") from exc
-        self._key = api_key or os.environ.get("ALPHAGENOME_API_KEY", "")
+        self._key = api_key or get_settings().alphagenome_api_key or ""
         if not self._key:
             raise ValueError("ALPHAGENOME_API_KEY not set — get one at "
                              "https://deepmind.google.com/science/alphagenome")

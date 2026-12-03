@@ -13,6 +13,8 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 
+from proef.settings import get_settings
+
 from contextlib import asynccontextmanager  # noqa: E402
 
 
@@ -43,17 +45,17 @@ def _token_user(request: Request, users: dict[str, str]) -> str | None:
 
 @app.middleware("http")
 async def _guard_mutations(request: Request, call_next):
-    import os
     from urllib.parse import urlparse
     from fastapi.responses import JSONResponse
     host = (request.headers.get("host") or "").rsplit(":", 1)[0].strip("[]")
-    users = _api_tokens()
+    settings = get_settings()
+    users = settings.api_token_users()
     remote = bool(host) and host not in _LOCAL_HOSTS
     if remote:
         # a non-local client is served only when the operator opted in AND tokens are configured: opting in to
         # remote access with no token would hand an open control surface to the network. A remote client needs the
         # token to READ as well, because the ledger and results are not public.
-        if not os.environ.get("PROEF_ALLOW_REMOTE"):
+        if not settings.allow_remote:
             return JSONResponse({"detail": "non-local Host refused"}, 403)
         if not users:
             return JSONResponse({"detail": "remote access requires PROEF_API_TOKEN or PROEF_API_TOKENS"}, 403)
@@ -71,23 +73,6 @@ async def _guard_mutations(request: Request, call_next):
                 return JSONResponse({"detail": "API token required"}, 401)
             request.state.user = who
     return await call_next(request)
-
-
-def _api_tokens() -> dict[str, str]:
-    """token -> person. PROEF_API_TOKENS="alice:tok1,bob:tok2" gives
-    per-person identity (approvals are attributed to the token's owner);
-    the single PROEF_API_TOKEN maps to the user 'operator'. No tokens
-    configured = open local mode."""
-    import os
-    out: dict[str, str] = {}
-    for part in (os.environ.get("PROEF_API_TOKENS") or "").split(","):
-        name, sep, tok = part.strip().partition(":")
-        if sep and name and tok:
-            out[tok] = name
-    single = os.environ.get("PROEF_API_TOKEN")
-    if single:
-        out.setdefault(single, "operator")
-    return out
 
 
 from proef.api.v1 import router as v1_router  # noqa: E402

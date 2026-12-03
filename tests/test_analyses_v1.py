@@ -146,7 +146,7 @@ def test_report_refuses_tampered_chain(client, analyzed):
 
 
 def test_attach_requires_review_and_measured_data_then_seals_on_campaign(client, analyzed, monkeypatch):
-    monkeypatch.setattr("proef.api.v1.campaigns._load",
+    monkeypatch.setattr("proef.api.v1.services.campaigns.load_campaign",
                         lambda eid: (None, None, {}, "problem/prob-x", []))
     body = {"campaign_id": "e1", "candidate": "C1"}
     r = client.post(f"/api/v1/analyses/{analyzed}/attach", json=body)
@@ -161,7 +161,7 @@ def test_attach_requires_review_and_measured_data_then_seals_on_campaign(client,
 
 
 def test_proxy_evidence_cannot_be_attached(client, monkeypatch):
-    monkeypatch.setattr("proef.api.v1.campaigns._load",
+    monkeypatch.setattr("proef.api.v1.services.campaigns.load_campaign",
                         lambda eid: (None, None, {}, "problem/prob-x", []))
     aid = _up(client).json()["id"]
     client.post(f"/api/v1/analyses/{aid}/run", json={**GATE, "evidence_origin": "simulated"})

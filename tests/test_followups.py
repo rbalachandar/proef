@@ -253,7 +253,7 @@ def test_a_replay_of_a_campaign_that_ran_follow_ups_reproduces_it_from_the_seale
 
 def test_the_flag_reaches_the_engine_from_the_workbench_and_the_cli():
     from proef.api.launch import build_cfg
-    from proef.cli import _campaign_from_doc
+    from proef.cli.flow import _campaign_from_doc
     doc = {"objective": "o", "gate_value": 1.0, "rounds": 2, "autonomy": "gate", "followups": True}
     assert _campaign_from_doc(build_cfg(doc)).followups is True
     assert _campaign_from_doc(build_cfg({k: v for k, v in doc.items() if k != "followups"})).followups is False

@@ -102,7 +102,7 @@ def test_there_is_one_definition_of_the_dose_response_assays():
 def test_the_modality_reaches_the_engine_from_the_workbench_and_the_cli():
     """The `replan` lesson: build_cfg keeps a fixed set of keys, so a new key has to be carried on purpose."""
     from proef.api.launch import build_cfg
-    from proef.cli import _campaign_from_doc
+    from proef.cli.flow import _campaign_from_doc
     doc = {"objective": "o", "gate_value": 1.0, "rounds": 1, "autonomy": "gate", "modality": "material"}
     assert build_cfg(doc)["modality"] == "material"
     assert _campaign_from_doc(build_cfg(doc)).modality == "material"

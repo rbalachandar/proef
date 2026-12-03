@@ -429,7 +429,7 @@ def test_program_limits_cap_every_campaign_and_reach_the_engine_budget(client, m
     assert (launched["doc"]["rounds"], launched["doc"]["k"]) == (1, 1)
     # the engine receives a real, enforced budget
     from proef.api.launch import build_cfg
-    from proef.cli import _campaign_from_doc
+    from proef.cli.flow import _campaign_from_doc
     cfg = _campaign_from_doc(build_cfg(d))
     assert (cfg.budget.max_total_runs, cfg.budget.max_hypotheses_total) == (7, 5)
     assert (cfg.max_families, cfg.max_variants_per_family) == (2, 2)

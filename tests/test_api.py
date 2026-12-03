@@ -85,7 +85,7 @@ def test_spawn_plan_forwards_program_fence(monkeypatch, tmp_path):
 
 
 def test_empty_fence_defaults_to_virtual_lab_poolspec():
-    from proef.cli import _campaign_from_doc
+    from proef.cli.flow import _campaign_from_doc
     doc = {
         "problem": {"objective": "o", "constraints": [],
                     "success_metric": "s"},

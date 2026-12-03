@@ -172,7 +172,7 @@ def test_the_models_smiles_is_not_written_onto_the_hypothesis():
 def test_the_operators_fence_reaches_the_engine_from_the_workbench_and_the_cli():
     """The replan and modality lesson: build_cfg keeps a fixed set of keys, so a new key has to be carried on purpose."""
     from proef.api.launch import build_cfg
-    from proef.cli import _campaign_from_doc
+    from proef.cli.flow import _campaign_from_doc
     doc = {"objective": "o", "gate_value": 1.0, "rounds": 1, "autonomy": "gate", "prediction_tools": ["admet-physchem"]}
     assert build_cfg(doc)["prediction_tools"] == ["admet-physchem"]
     assert _campaign_from_doc(build_cfg(doc)).prediction_tools == ["admet-physchem"]

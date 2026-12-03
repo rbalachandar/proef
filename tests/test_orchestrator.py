@@ -173,7 +173,7 @@ def test_a_model_orchestrator_is_governed_like_any_model_call(tmp_path):
 
 def test_the_flags_reach_the_engine(tmp_path):
     from proef.api.launch import build_cfg
-    from proef.cli import _campaign_from_doc
+    from proef.cli.flow import _campaign_from_doc
     doc = {"objective": "o", "gate_value": 1.0, "rounds": 2, "autonomy": "gate", "orchestrator": "model"}
     assert _campaign_from_doc(build_cfg(doc)).orchestrator == "model"
     assert _campaign_from_doc(build_cfg({k: v for k, v in doc.items() if k != "orchestrator"})).orchestrator == "fixed"
@@ -309,7 +309,7 @@ def test_the_programs_time_limit_reaches_the_engine():
     from proef.api.launch import build_cfg
     from proef.api.v1 import schemas as S
     from proef.api.v1.services.programs import campaign_doc
-    from proef.cli import _campaign_from_doc
+    from proef.cli.flow import _campaign_from_doc
     p = {"slug": "s", "name": "n", "program": {"objective": "o", "metric": "ic50_um", "direction": "min", "gate_value": 20, "unit": "uM",
                                                 "limits": {"max_wall_minutes": 2}}}
     doc = campaign_doc(p, S.CampaignCreate())

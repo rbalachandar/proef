@@ -417,7 +417,7 @@ def test_the_plan_warns_when_one_compound_is_proposed_under_two_families():
 def test_the_replan_setting_survives_the_launcher_into_the_campaign_config():
     """Found in a live run: build_cfg kept a fixed set of keys and dropped `replan`, so the workbench's checkbox did nothing."""
     from proef.api.launch import build_cfg
-    from proef.cli import _campaign_from_doc
+    from proef.cli.flow import _campaign_from_doc
     doc = {"objective": "find IC50<=20", "gate_value": 20, "rounds": 2, "autonomy": "gate"}
     assert build_cfg({**doc, "replan": True})["replan"] is True
     assert "replan" not in build_cfg(doc)

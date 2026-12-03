@@ -169,7 +169,7 @@ def test_the_programs_model_call_cap_reaches_the_engine_and_a_tree_shares_it():
     from proef.api.launch import build_cfg
     from proef.api.v1 import schemas as S
     from proef.api.v1.services.programs import campaign_doc
-    from proef.cli import _campaign_from_doc
+    from proef.cli.flow import _campaign_from_doc
     p = {"slug": "s", "name": "n", "program": {"objective": "o", "metric": "ic50_um", "direction": "min", "gate_value": 20,
                                                 "unit": "uM", "limits": {"max_model_calls": 40}}}
     doc = campaign_doc(p, S.CampaignCreate())

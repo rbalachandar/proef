@@ -53,7 +53,7 @@ def fold_taste(feats_all: dict[str, dict],
     # fold: one decision per hypothesis (latest wins)
     by_hid: dict[str, dict] = {}
     for d in decisions_all:
-        by_hid[d.get("hypothesis_id")] = d
+        by_hid[d.get("hypothesis_id") or ""] = d
     rows = []
     for hid, d in by_hid.items():
         f = feats_all.get(hid)

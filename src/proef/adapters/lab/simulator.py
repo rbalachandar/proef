@@ -173,7 +173,7 @@ class SimulatorLab:
         # seeded by CANDIDATE only: a construct's true property value is
         # fixed — replicate/confirmation runs sample noise around it
         key = self._compound_key("property-truth", sample_id)
-        gate = self._property_gate["threshold"]
+        gate = float(self._property_gate["threshold"])
         # spread candidates across 0.55x–1.45x of the gate, seeded/stable
         factor = 0.55 + (key % 1000) / 1000.0 * 0.9
         return gate * factor

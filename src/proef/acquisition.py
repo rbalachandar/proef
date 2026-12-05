@@ -195,11 +195,11 @@ def select_batch(posteriors: list[Posterior], k: int,
         reason = (f"acquisition={round(val, 4)}; "
                   + ("point-posterior, no sd declared (exploit-only)"
                      if s is None
-                     else f"mean={round(p.mean, 4)}, sd={round(p.sd, 4)}"))
+                     else f"mean={round(p.mean, 4)}, sd={round(s, 4)}"))
         sel.picks.append(Pick(candidate=p.candidate,
                               acquisition=round(val, 6),
                               mean=round(p.mean, 6),
-                              sd=round(p.sd, 6) if s is not None else None,
+                              sd=round(s, 6) if s is not None else None,
                               reason=reason))
         if p.family:
             fam_counts[p.family] = fam_counts.get(p.family, 0) + 1

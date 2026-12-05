@@ -165,10 +165,10 @@ def _collect(recs):
         key = d.get("hypothesis_id") or art.get("hypothesis_id") or cand
         if d.get("smiles") or art.get("smiles"):
             if cand:
-                smiles_by[cand] = d.get("smiles") or art.get("smiles")
+                smiles_by[cand] = str(d.get("smiles") or art.get("smiles"))
         if d.get("family") or art.get("family"):
             if cand:
-                family_by[cand] = d.get("family") or art.get("family")
+                family_by[cand] = str(d.get("family") or art.get("family"))
         if et == "hypothesis_proposed" and d.get("family_id"):
             claims[d["family_id"]] = {
                 "family_id": d["family_id"],
@@ -303,7 +303,7 @@ def series_summary(recs) -> list[dict[str, Any]]:
     claim_status = {c["family_id"]: c for c in resolve_series_claims(recs)}
     members = list(latest.values())
     series = build_series(members)
-    out = []
+    out: list[dict[str, Any]] = []
     for s in series.values():
         out.append({"key": s["key"][:48], "kind": s["kind"],
                     "backend": s["chemotype_backend"],

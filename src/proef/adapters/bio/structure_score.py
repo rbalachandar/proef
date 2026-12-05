@@ -55,7 +55,7 @@ class StructureScorer:
                     "backend": STUB_VERSION}
         # http backend: minimal JSON POST, tolerant of ESM-like servers
         req = make_request(
-            self.endpoint,
+            self.endpoint or "",    # set: the constructor refuses an http backend without one
             data=json.dumps({"sequence": seq}).encode(),
             headers={"Content-Type": "application/json",
                      **({"Authorization": f"Bearer {self.api_key}"}

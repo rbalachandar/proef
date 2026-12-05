@@ -154,10 +154,10 @@ class AgentToolkit:
         """`gate`: the program's pre-registered SuccessCriteria (a person fixed it). `approved`: candidates a person
         approved in a plan. Both default to nothing, so the lab tools fail closed until a person supplies them. `autonomy`
         defaults to "observe", which offers and runs no lab tool: a caller has to ask for "gate" or "act" on purpose."""
-        self.gate = gate
+        self.gate: Any = gate
         self.autonomy = autonomy      # observe (the default): the lab tools are not offered and refuse if named anyway
-        self.modality = modality      # the program's modality: which assays are dose-response is the pack's data
-        self.approved = set(approved)
+        self.modality: str | None = modality      # the program's modality: which assays are dose-response is the pack's data
+        self.approved: set[str] = set(approved)
         self._hyps: dict[str, Any] = {}
         self._tracker = None
         self.gateway = lab_gateway

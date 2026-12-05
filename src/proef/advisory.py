@@ -69,7 +69,10 @@ class AdvisoryReviewer:
                 + "\n".join(f"{i}: {s}" for i, s in smis)).output["text"]
             import json
             import re
-            doc = json.loads(re.search(r"\{.*\}", txt, re.S).group(0))
+            found = re.search(r"\{.*\}", txt, re.S)
+            if found is None:
+                return []
+            doc = json.loads(found.group(0))
             return [{"sample": c.get("sample", "?"), "alert": "llm-concern",
                      "note": c.get("concern", "")[:160],
                      "severity": c.get("severity", "info")}

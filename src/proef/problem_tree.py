@@ -296,8 +296,11 @@ def _recurse_decompose(tree: "ProblemTree", model: Any,
     raw = model.generate(inv, prompt).output["text"]
     import re
     try:
-        doc = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
-    except (AttributeError, ValueError):
+        found = re.search(r"\{.*\}", raw, re.S)
+        if found is None:
+            raise ValueError("no JSON object in the reply")
+        doc = json.loads(found.group(0))
+    except ValueError:
         say("sub-decomposition: unparseable model reply — level stays flat")
         return []
     frontier: list[str] = []
@@ -385,7 +388,7 @@ def default_hypotheses(tree: "ProblemTree", candidates: list[str]) -> dict[str, 
         # per-leaf prefix: SOL-1 / PKA-1 ... so each sub-problem's
         # hypotheses are distinct records, not clones of each other
         tag = "".join(w[0] for w in leaf.objective.split()[:3]).upper()
-        specs = []
+        specs: list[dict[str, Any]] = []
         for i, c in enumerate(candidates, 1):
             cid = f"{tag}-{i}"
             pred = (f"{leaf.metric} "

@@ -5,6 +5,8 @@ fingerprints (radius 2) + Random Forest. This is the row a real model must beat.
 """
 from __future__ import annotations
 
+from typing import Any
+
 
 
 class MorganFingerprintRF:
@@ -31,6 +33,7 @@ class MorganFingerprintRF:
     def fit(self, data: list[tuple[str, float]]) -> None:
         from sklearn.ensemble import RandomForestClassifier, RandomForestRegressor
 
+        self.model: Any
         X = [self._fp(s) for s, _ in data]
         y = [v for _, v in data]
         if all(float(v).is_integer() and v in (0.0, 1.0) for v in set(y)):

@@ -155,7 +155,7 @@ def reproduce(branch: str, db_path: str = "proef.db",
         # does its replay (the person's earlier approvals are stood in for by an auto-approver below).
         # Records from before the rounds were captured replay as one round, as they always did.
         k=env.get("k", 2), rounds=int(env.get("rounds", 1)),
-        autonomy=env.get("autonomy") if env.get("autonomy") in ("gate", "act") else "act",
+        autonomy="gate" if env.get("autonomy") == "gate" else "act",
         inbox=str(inbox or ".data/reproduce-inbox"),
         concentrations=tuple(env.get("concentrations",
                                      ["0.5uM", "2uM", "10uM", "40uM"])),

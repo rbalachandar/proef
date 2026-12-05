@@ -153,7 +153,7 @@ def discover_skills(paths: list[str | Path] | None = None,
     import os
 
     if paths is None:
-        paths = DEFAULT_SKILL_PATHS
+        paths = list(DEFAULT_SKILL_PATHS)
     index: dict[str, dict[str, Any]] = {}
     for base in paths or ():
         base = Path(os.path.expanduser(str(base)))

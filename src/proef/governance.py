@@ -26,6 +26,7 @@ import json
 import logging
 import time
 import uuid
+from typing import Any
 from pathlib import Path
 
 from proef.adapters.bio.tox_alerts import durc_screen
@@ -88,7 +89,7 @@ class HaltSwitch:
         if not self.path.exists():
             return False
         try:
-            entry = json.loads(self.path.read_text())
+            entry: dict[str, Any] = json.loads(self.path.read_text())
         except (OSError, ValueError, TypeError):
             entry = {"reason": "manual halt"}
         entry["cleared_ts"] = time.time()

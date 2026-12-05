@@ -70,7 +70,7 @@ def simulate_dls(species: list[tuple[float, float]],
 
 def simulate_elisa(top: float = 1.5, bottom: float = 0.08,
                    ec50: float = 120.0, hill: float = 1.2,
-                   dilutions: list[int] | None = None,
+                   dilutions: list[float] | None = None,
                    n_blanks: int = 3, blank_od: float = 0.08,
                    noise: float = 0.01,
                    seed: int = 11,

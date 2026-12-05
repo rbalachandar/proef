@@ -442,8 +442,9 @@ def _export_instrument_file(inbox: Path, run_id: str, candidate: str,
     well = 3
     for c in concentrations:
         conc = float(str(c).rstrip("uM"))
+        base: float
         if prop_mode:
-            base = true_prop
+            base = float(true_prop or 0.0)
         else:
             base = hill_response(conc, true_ic50, 500.0, eps=1e-6) if true_ic50 \
                 else 110 + concentrations.index(c) * 90

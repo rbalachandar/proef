@@ -106,7 +106,7 @@ class AutoAnalysisAgent:
                         "cytotoxicity": "binding"}
 
     def __init__(self, store: Any = None, tracker: Any = None,
-                 notify: Callable[[str], None] | None = None,
+                 notify: Callable[[str], object] | None = None,
                  max_response: float | None = None,
                  gateway: Any = None, branch_id: str = "autonomous-loop",
                  auto_confirm: bool = True,

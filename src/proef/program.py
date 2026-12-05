@@ -59,7 +59,7 @@ def save_program_record(doc: dict, slug: str | None = None) -> str:
     from proef.adapters.store.sqlite import get_store
     from proef.core.contracts import Envelope, EventType
     from proef.core.interfaces import record_for, system_actor
-    slug = slug or _slug(doc.get("program"))
+    slug = slug or _slug(doc.get("program") or "")
     branch = f"programs/{slug}"
     # relational row: the query source for the workspace
     from proef.wizard_store import WizardStore

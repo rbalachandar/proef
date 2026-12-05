@@ -12,6 +12,7 @@ what an IC50 means or where "out of range" begins.
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 from typing import Any
 
 # IC50 search window (log10 uM): 0.001 .. ~316 uM. A fit pinned at either
@@ -34,7 +35,7 @@ _T975 = {2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365,
          8: 2.306}
 
 
-def replicate_ci(values: list[float | None], seed: int = 7,
+def replicate_ci(values: Sequence[float | None], seed: int = 7,
                  n_boot: int = 200) -> tuple[float, float] | None:
     """Bootstrap CI (95%) of the MEAN over replicate well readings at one
     dose. This is how a property metric (potency_pct, tensile MPa, t_half)

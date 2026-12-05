@@ -49,6 +49,8 @@ class MoleculeNetDataset:
         self.path = Path(cache_dir) / f"{name}.csv"
         if not self.path.exists():
             self.path.parent.mkdir(parents=True, exist_ok=True)
+            if url is None:
+                raise ValueError(f"{name}: not cached at {self.path} and no url to fetch it from")
             download(url, self.path)
 
     def load(self) -> Iterator[tuple[str, float]]:

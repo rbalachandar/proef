@@ -162,7 +162,7 @@ def _render_generic_table(f: Path, ctx: dict) -> str:
 register_output_renderer(_is_image, _render_image)
 register_output_renderer(_is_robot_log, _render_robot)
 register_output_renderer(_is_dose_response, _render_dose_response)
-register_output_renderer(_render_generic_table, _render_generic_table)
+register_output_renderer(lambda path, doc: True, _render_generic_table)      # the fallback: claims whatever nothing above did
 
 
 def dispatch_output(f: Path, ctx: dict) -> str:

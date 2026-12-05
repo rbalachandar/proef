@@ -12,6 +12,8 @@ gate; the reviewer reads the recorded direction.
 """
 from __future__ import annotations
 
+from typing import Literal
+
 import random
 import uuid
 from pathlib import Path
@@ -26,7 +28,7 @@ def run_materials_sweep(objective: str, formulations: list[float],
                         gate: float, unit: str = "MPa",
                         metric: str = "tensile_strength_mpa",
                         param: str = "crosslinker_pct",
-                        direction: str = "max",
+                        direction: Literal["min", "max"] = "max",
                         store=None, exports_dir: str = ".data/exports",
                         seed: int | None = None,
                         notify=None) -> dict:

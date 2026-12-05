@@ -215,8 +215,8 @@ def propose_families_with_agent(
     # predicted value when the agent declared one)
     _con = next((c for c in problem.constraints if c.kind == "hard"
                  and c.limit is not None), None)
-    _gate = None
-    if _con is not None:
+    _gate: dict[str, Any] | None = None
+    if _con is not None and _con.limit is not None:
         _gate = {"metric": _con.name,
                  "direction": "max" if ">=" in (_con.description or "")
                  else "min",
@@ -305,7 +305,7 @@ def propose_families_with_agent(
     specs = kept_specs
 
     # verify every cited reference — the "never invent" clause, enforced
-    cited = sorted({s.get("citation") for s in specs if s.get("citation")})
+    cited = sorted({str(s["citation"]) for s in specs if s.get("citation")})
     if cited:
         from proef import citations
         results = {c: citations.verify(c) for c in cited}

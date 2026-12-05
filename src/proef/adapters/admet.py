@@ -106,7 +106,7 @@ class RuleBasedADMET:
     def predict(self, smiles: str) -> ADMETResult:
         result = ADMETResult(smiles=smiles)
         result.mw_da = _estimate_mw(smiles)
-        if result.mw_da > 500:
+        if (result.mw_da or 0) > 500:
             result.lipinski_violations += 1
             result.flags.append("MW > 500")
 
@@ -150,7 +150,7 @@ class RDKitADMET:
 
         # Lipinski RO5
         violations = 0
-        if result.mw_da > 500:
+        if result.mw_da is not None and result.mw_da > 500:
             violations += 1
         if result.logp is not None and result.logp > 5:
             violations += 1

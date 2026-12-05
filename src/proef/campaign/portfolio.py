@@ -74,7 +74,7 @@ def _propose_and_score(cfg, tracker, problem, store, flywheel, say, lab_ctx=None
         elif len(_pvs) > 1:
             _con0 = next((c for c in problem.constraints if c.kind == "hard"
                           and c.limit is not None), None)
-            _max_dir = ">=" in (_con0.description or "")
+            _max_dir = ">=" in ((_con0.description if _con0 else None) or "")
             def base_fn(h, _md=_max_dir):
                 pv = getattr(h, "predicted_value", None)
                 if pv is None:

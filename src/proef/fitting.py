@@ -171,14 +171,14 @@ def _hill_fit_params(pts: list[tuple[float, float]],
     step = (hi - lo) / n
     if max_response is None:                # 3-param: unknown plateau
         mults = [1.0 + 3.0 * j / 12 for j in range(13)]        # 1x .. 4x
-        best = (None, None, float("inf"))
+        best: tuple[float, float, float] = (lo, 1.0, float("inf"))
         for m in mults:
             for i in range(n + 1):
                 g = lo + step * i
                 s = _hill_sse(g, pts, top * m)
                 if s < best[2]:
                     best = (g, m, s)
-        if best[0] is None:
+        if best[2] == float("inf"):
             return None
         g0, m0, sse0 = best
         for m in [max(1.0, m0 - 0.25 + 0.5 * k / 4) for k in range(5)]:
@@ -190,7 +190,7 @@ def _hill_fit_params(pts: list[tuple[float, float]],
         return 10 ** g0, top * m0
     if max_response <= 0:
         return None
-    best, best_sse = None, float("inf")
+    best, best_sse = lo, float("inf")
     for i in range(n + 1):
         g = lo + step * i
         s = _hill_sse(g, pts, max_response)
@@ -222,7 +222,7 @@ def hill_fit(points: list[tuple[float, float]],
     return {"ic50": fit[0], "top": fit[1]} if fit else None
 
 
-def fit_ic50(points: list[tuple[float, float]], max_response: float = 100.0) -> float | None:
+def fit_ic50(points: list[tuple[float, float]], max_response: float | None = 100.0) -> float | None:
     """IC50 from (conc, response) points — Hill fit, with legacy linear
     interpolation (in log10 conc) as the fallback for sparse data."""
     pts = sorted((c, v) for c, v in points if v is not None)
@@ -245,7 +245,7 @@ def fit_ic50(points: list[tuple[float, float]], max_response: float = 100.0) -> 
     return None  # right-censored within this concentration range
 
 
-def fit_ic50_ci(points: list[tuple[float, float]], max_response: float = 100.0,
+def fit_ic50_ci(points: list[tuple[float, float]], max_response: float | None = 100.0,
                 n_boot: int = 300, seed: int = 7) -> dict[str, Any] | None:
     """Residual bootstrap CI for the Hill IC50.
 

@@ -116,7 +116,8 @@ class AgentEnvSandbox:
 
     def fork(self, snapshot_id: str | None = None) -> "AgentEnvSandbox":
         """New branch resuming from the paused snapshot (or live state)."""
-        child_branch = f"{self.branch_id}/f-{self.sandbox_id[:8]}"
+        parent_id = self._require_id("fork")
+        child_branch = f"{self.branch_id}/f-{parent_id[:8]}"
         child = AgentEnvSandbox(
             self.client,
             child_branch,
@@ -126,16 +127,21 @@ class AgentEnvSandbox:
             actor=self._actor,
             parent_branch_id=self.branch_id,
         )
-        child.client.resume(child.sandbox_id)
+        child.client.resume(parent_id)
         child._record(EventType.sandbox_fork,
                       {"parent_sandbox": self.sandbox_id, "child_branch": child_branch})
         return child
 
     def resume(self, snapshot_id: str | None = None) -> None:
-        self.client.resume(self.sandbox_id)
+        self.client.resume(self._require_id("resume"))
 
     def destroy(self) -> None:
-        self.client.delete(self.sandbox_id)
+        self.client.delete(self._require_id("destroy"))
+
+    def _require_id(self, op: str) -> str:
+        if not self.sandbox_id:
+            raise AgentEnvError(f"{op}: this sandbox has no id")
+        return self.sandbox_id
 
     def _record(self, event: EventType, decision: dict) -> None:
         if self._store and self._actor:

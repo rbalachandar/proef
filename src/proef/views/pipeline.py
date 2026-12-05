@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+from typing import Any
 
 from proef.views.counts import round_markers
 
@@ -308,7 +309,7 @@ def _sandbox_summary(recs) -> dict | None:
     """The sandbox receipt (S-T3 #4): if the experiment ran inside a
     sandbox, the chain says which, with what policy, how many sealed
     ops, None (rendered as nothing) when it didn't."""
-    info = None
+    info: dict[str, Any] | None = None
     for r in recs:
         d = r.decision or {}
         et = r.event_type.value

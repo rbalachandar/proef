@@ -18,7 +18,7 @@ from proef.settings import get_settings
 
 import json
 import uuid
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -37,7 +37,7 @@ class ProblemNode(BaseModel):
     parent: str | None = None
     objective: str
     metric: str | None = None          # e.g. ic50_um, fold_change
-    direction: str = "min"
+    direction: Literal["min", "max"] = "min"
     gate: float | None = None
     priority: float = 1.0              # budget weight among siblings
     required: bool = True
@@ -337,7 +337,10 @@ def decompose_with_agent(model: Any, objective: str, context: str = "",
                          tool="c.fm.generate_molecules")
     raw = model.generate(inv, prompt).output["text"]
     import re
-    doc = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
+    found = re.search(r"\{.*\}", raw, re.S)
+    if found is None:
+        raise ValueError("the model's decomposition reply held no JSON object")
+    doc = json.loads(found.group(0))
     subs = doc.get("sub_problems", [])
     if len(subs) > limits.max_children:
         say(f"model proposed {len(subs)} sub-problems; truncated to "

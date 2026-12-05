@@ -178,7 +178,7 @@ def ground_families(cfg, portfolio, tracker, store, actor, say, label: str | Non
                           blinding=getattr(cfg, "blinding", None))
         f = info.get(fid, {})
         structures = {str(h.candidate): _structure_of(h, cfg, tracker) for h in hyps}
-        listed = ", ".join(f"{n} ({structures[n][1]}: {structures[n][0][:120]})" if structures.get(n) and compute else n for n in sorted(structures))[:600]
+        listed = ", ".join((f"{n} ({s[1]}: {s[0][:120]})" if (s := structures.get(n)) and compute else n) for n in sorted(structures))[:600]
         task = GROUND_TASK.format(family=fid[:80], claim=str(f.get("parent_statement", ""))[:300], mechanism=str(f.get("mechanism", ""))[:300],
                                   compounds=listed, kinds="supports|contradicts|prior_measurement|already_known" + ("|prior" if compute else "")) + (COMPUTE_NOTE if compute else "")
         res = ToolLoop(cfg.model, cat, ctx, max_steps=6, done_chars=4000, done_keys=("items",)).run(task)

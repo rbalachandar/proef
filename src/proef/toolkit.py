@@ -291,11 +291,12 @@ class AgentToolkit:
         if self._tracker is None:
             self._tracker = HypothesisTracker(self.store, self.actor)
         name = clean_candidate(candidate)
+        criteria = criteria_for_assay(assay_type, self.gate, self.modality)
         h = self._tracker.propose(statement=statement, candidate=name, assay_type=assay_type, predicted=predicted,
-                                  criteria=criteria_for_assay(assay_type, self.gate, self.modality), branch_id=self.branch)
+                                  criteria=criteria, branch_id=self.branch)
         self._hyps[name] = h
         return {"hypothesis_id": h.hypothesis_id, "status": "recorded", "candidate": name,
-                "gate": {"metric": h.criteria.metric, "threshold": h.criteria.threshold}}
+                "gate": {"metric": criteria.metric, "threshold": criteria.threshold}}
 
     def _tool_submit(self, compounds: list[str], assay_type: str,
                      concentrations: list[str] | None = None) -> dict:
@@ -378,8 +379,11 @@ class AgentToolkit:
         if getattr(result.status, "value", result.status) != "completed":
             return self._refuse("request_analysis", f"the run is not complete ({getattr(result.status, 'value', result.status)})")
         result, source = self._with_interval(h, name, result)
-        self._tracker.attach_test(h, protocol, run_id)
-        self._tracker.verdict(h, result)
+        tracker = self._tracker
+        if tracker is None:
+            return self._refuse("request_analysis", "no hypothesis has been registered yet")
+        tracker.attach_test(h, protocol, run_id)
+        tracker.verdict(h, result)
         return {"status": "judged", "candidate": name, "verdict": h.status, "observed": h.observed_value,
                 "ci": list(h.observed_ci) if h.observed_ci else None, "interval_source": source, "recorded_by": "engine",
                 "gate": {"metric": h.criteria.metric, "threshold": h.criteria.threshold}}

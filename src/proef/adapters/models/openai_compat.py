@@ -72,6 +72,8 @@ class OpenAICompatProvider:
     def _post(self, path: str, body: dict) -> dict:
         import time
         import urllib.error
+        if not self.base_url:
+            raise RuntimeError(f"{self.name}: no base URL is configured")
         req = make_request(
             f"{self.base_url.rstrip('/')}/{path}", data=json.dumps(body).encode(), method="POST",
             headers={"Content-Type": "application/json", "User-Agent": self.UA,

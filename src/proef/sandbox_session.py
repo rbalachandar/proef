@@ -114,6 +114,8 @@ class SandboxSession:
         {'error': ...} dict on ANY transport failure (never raises), so
         callers degrade visibly and the campaign survives."""
         self.start()
+        if self.sandbox is None:
+            return {"error": "sandbox transport: no sandbox is running"}
         try:
             out = self.sandbox.exec(f"{self.python} -m proef.sandboxd",
                                     timeout=timeout,

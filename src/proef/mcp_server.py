@@ -208,7 +208,7 @@ class McpSession:
             if "control" in [f.value for f in m.flags]:
                 continue
             by.setdefault(m.sample_id, []).append(
-                (parse_concentration_um(m.well.split("-")[-1]), m.value))
+                (parse_concentration_um((m.well or "").split("-")[-1]), m.value))
         report = {c: {"ic50_um": (_fit_ic50(pts) if pts else None), "points": pts}
                   for c, pts in by.items()}
         return json.dumps({"run_id": run_id, "lab": "simulated (virtual lab)", "results": report}, indent=1)

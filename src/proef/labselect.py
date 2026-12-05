@@ -186,7 +186,7 @@ def _why_not(m: dict, assay_type: str, max_bsl: int) -> list[str]:
     return why
 
 
-def check_pick(pick: str | None, assay_type: str, menu: list[dict], runs_on: str | None, max_bsl: int = 2) -> dict:
+def check_pick(pick: Any, assay_type: str, menu: list[dict], runs_on: str | None, max_bsl: int = 2) -> dict:
     """Validate a model's instrument pick FACTS-FIRST: is the name in the pool, does the instrument declare the assay, and is
     it the instrument this campaign actually runs on. The model's reasoning is never read. Never fixes a pick silently: it
     reports `status`, `ok` and `reasons`, and `runs_on` is where the run will really go.

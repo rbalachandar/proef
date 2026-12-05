@@ -32,6 +32,11 @@ class LabEvent:
     detail: str = ""
     seen_at: float = field(default_factory=time.time)
 
+    @property
+    def name(self) -> str:
+        """What to call this file in a message: its name when it has a path, else the source it came from."""
+        return self.path.name if self.path else self.source
+
 
 class DeviceMonitor:
     """Watch a directory instruments write into; yield events for new files."""
@@ -158,16 +163,16 @@ class AutoAnalysisAgent:
         Returns (result, None) or (None, early_summary)."""
         from proef.analysis_profiles.measurements import read_plate_or_table
         from proef.physfail import classify as _fm
-        self.notify(f"reading instrument output {event.path.name} "
+        self.notify(f"reading instrument output {event.name} "
                     "(device finished the measurement)")
-        result = read_plate_or_table(event.path, max_response=self.max_response)
+        result = read_plate_or_table(event.path or Path(event.source), max_response=self.max_response)
         phys = _fm([r["value"] for r in result.records])
         if phys["kind"] == "physical":
             self.notify(f"⚠ PHYSICAL failure mode "
-                        f"({event.path.name}): {phys['evidence']}, "
+                        f"({event.name}): {phys['evidence']}, "
                         f"{phys['action']}; no verdicts derived")
             self._record_failure_mode(event, phys)
-            return None, {"failure_mode": phys, "file": event.path.name}
+            return None, {"failure_mode": phys, "file": event.name}
         return result, None
 
     def _unreadable(self, event: LabEvent, exc: Exception) -> dict[str, Any]:
@@ -177,14 +182,14 @@ class AutoAnalysisAgent:
         verdict = _fm([], error=str(exc))
         if verdict["kind"] == "physical":
             self.notify(f"⚠ PHYSICAL failure mode "
-                        f"({event.path.name}): {verdict['evidence']}, "
+                        f"({event.name}): {verdict['evidence']}, "
                         f"{verdict['action']}")
             self._record_failure_mode(event, verdict)
         else:
-            self.notify(f"⚠ instrument output unreadable ({event.path.name}): "
+            self.notify(f"⚠ instrument output unreadable ({event.name}): "
                         f"{str(exc)[:120]}, flagged for review, no verdicts "
                         f"changed")
-        return {"error": str(exc)[:200], "file": event.path.name,
+        return {"error": str(exc)[:200], "file": event.name,
                 "failure_mode": verdict}
 
     # ---- hypotheses -------------------------------------------------------
@@ -397,7 +402,7 @@ class AutoAnalysisAgent:
         phys = _fm(vals) if vals else _fm([], error="no readings")
         if phys["kind"] == "physical":
             self.notify(f"⚠ physical failure mode on adaptive well "
-                        f"{event.path.name}: {phys['evidence']}, "
+                        f"{event.name}: {phys['evidence']}, "
                         f"{phys['action']}; well discarded, posterior "
                         f"unchanged")
             self._record_failure_mode(event, phys)
@@ -523,7 +528,7 @@ class AutoAnalysisAgent:
         phys = _fm(vals) if vals else _fm([], error="no readings")
         if phys["kind"] == "physical":
             self.notify(f"\u26a0 physical failure mode on confirmation plate "
-                        f"{event.path.name}: {phys['evidence']}, "
+                        f"{event.name}: {phys['evidence']}, "
                         f"{phys['action']}; no confirmation verdict")
             self._record_failure_mode(event, phys)
             return self._finish_confirmation(

@@ -185,7 +185,7 @@ def cmd_prove(args: argparse.Namespace) -> int:
         prev_ok &= ok
         prev_hash = r.record_hash
         print(f"{r.envelope.created_at:>14.0f}  {r.event_type.value:<18} "
-              f"hash={r.record_hash[:12]}… prev={'genesis' if not r.prev_record_hash else r.prev_record_hash[:12] + '…'} "
+              f"hash={(r.record_hash or '')[:12]}… prev={'genesis' if not r.prev_record_hash else r.prev_record_hash[:12] + '…'} "
               f"[{'ok' if ok else 'BROKEN'}]")
     for p in problems:
         print(f"TAMPERED {p['record_id']} ({p['event']}): {p['problem']}"
@@ -285,7 +285,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             reagents=[ReagentSpec(name="buffer-A", amount="10 mL", bsl_level=1)],
         )
         run_id, rejection = gateway.submit(protocol)
-        if rejection:
+        if rejection or run_id is None:
             print(f"[proef] safety rejected: {rejection}")
             return 1
         result = gateway.results(envelope, run_id)
@@ -343,7 +343,7 @@ def cmd_why(args: argparse.Namespace) -> int:
     for smi in args.smiles:
         exp = interpret.explain_prediction(pol, smi)
         try:
-            exp["ad"] = pol.ad.check(smi)
+            exp["ad"] = pol.ad.check(smi) if pol.ad is not None else None
         except AttributeError:
             pass
         out.append(exp)

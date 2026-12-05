@@ -104,8 +104,7 @@ class ApplicabilityDomain:
                     floor: float | str = AD_FLOOR,
                     loo_quantile: float = 0.05
                     ) -> "ApplicabilityDomain":
-        seen: set[str] = set()
-        smiles = [x for x in smiles if x and not (x in seen or seen.add(x))]
+        smiles = list(dict.fromkeys(x for x in smiles if x))      # without repeats, in order
         if basis == "auto":
             basis = _basis_available()
         feat = _morgan_set if basis == "morgan" else _char_set
@@ -123,7 +122,6 @@ class ApplicabilityDomain:
             inst.floor_mode = "auto"
             inst.floor_basis = (f"LOO-NN Tanimoto p{int(loo_quantile * 100)}"
                                 f" of n={len(inst._feats)}")
-            inst._loo_q = loo_quantile
         return inst
 
     def __len__(self) -> int:

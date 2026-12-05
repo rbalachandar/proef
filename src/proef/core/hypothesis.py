@@ -203,6 +203,10 @@ class HypothesisTracker:
         self.actor = actor
         self.hypotheses: dict[str, Hypothesis] = {}
         self.on_verdict = on_verdict      # flywheel hook (best-effort)
+        # set by the hypothesis agent for the plan shown to a person; empty until then
+        self.claimed_structures: dict[str, str] = {}
+        self.family_info: Any = None
+        self.family_scores: Any = None
 
     @classmethod
     def resume(cls, store: ProvenanceStore, actor: Actor, branch_id: str,
@@ -221,7 +225,7 @@ class HypothesisTracker:
             ev, d = r.event_type.value, r.decision or {}
             hid = r.artifact.artifact_id if r.artifact else None
             if ev == "hypothesis_proposed" and hid and d.get("criteria"):
-                meta = r.artifact.metadata or {}
+                meta = (r.artifact.metadata if r.artifact else None) or {}
                 h = Hypothesis(
                     hypothesis_id=hid, branch_id=branch_id,
                     statement=d.get("statement", ""), mechanism=d.get("mechanism", ""),
@@ -508,13 +512,13 @@ class HypothesisTracker:
         self.store.append(self._record(env, EventType.hypothesis_proposed, h,
                                        decision={"statement": statement,
                                                  "predicted": predicted,
-                                                 "criteria": h.criteria.model_dump(),
+                                                 "criteria": h.criteria.model_dump() if h.criteria else None,
                                                  "criteria_source": criteria_source,
                                                  "lab_check": (h.metadata or {}).get("lab_check"),
                                                  "predictions": (h.metadata or {}).get("predictions"),
                                                  "followup_of": (h.metadata or {}).get("followup_of"),
                                                  "replicates": (h.metadata or {}).get("replicates"),
-                                                 "design": h.design.model_dump(),
+                                                 "design": h.design.model_dump() if h.design else None,
                                                  "rationale": rationale,
                                                  "mechanism": mechanism,
                                                  "refutation_condition":

@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
+from typing import Literal
 
 from proef.tpp import CriterionPhase, standard_small_molecule_tpp
 
@@ -128,7 +129,7 @@ def record_launch(program_name: str, root_id: str, objective: str = "") -> None:
                   "objective": (objective or "")[:120]}))
 
 
-def link_leaf(program_name: str, eid: str, campaign_root: str,
+def link_leaf(program_name: str, eid: str, campaign_root: str | None,
               question: str, status: str = "executing") -> None:
     """Register a campaign leaf under a program (relational only — the
     provenance audit trail is written by the campaign itself)."""
@@ -285,8 +286,8 @@ def gate_unit(doc: dict | None = None) -> str:
     return str((doc or load()).get("unit") or "µM")
 
 
-def gate_direction(doc: dict | None = None) -> str:
-    return str((doc or load()).get("direction") or "min")
+def gate_direction(doc: dict | None = None) -> Literal["min", "max"]:
+    return "max" if (doc or load()).get("direction") == "max" else "min"
 
 
 def gate_symbol(doc: dict | None = None) -> str:

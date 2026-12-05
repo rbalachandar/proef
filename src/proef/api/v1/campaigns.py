@@ -122,7 +122,7 @@ def get_campaign(eid: str) -> S.CampaignDetail:
     progs = program_index()
     pid = problem_id_for(eid, detail)
     from proef.api.v1.services.pauses import pauses_for
-    own_pause, program_pause = pauses_for(pid, progs.get(eid).slug if progs.get(eid) else None)
+    own_pause, program_pause = pauses_for(pid, prog.slug if (prog := progs.get(eid)) else None)
     return S.CampaignDetail(
         pause=own_pause, paused_by_program=program_pause,
         paused=bool(own_pause or program_pause) and campaign_status(detail.get("status") or row_status(row), recs) in ACTIVE,
@@ -263,7 +263,7 @@ def get_activity(eid: str, limit: int = Query(50, ge=1, le=500)
 def _served_detail(decision: dict | None) -> dict | None:
     """A record's decision as the workbench serves it. The ledger keeps a model's answer so a run can be replayed, but the answer
     can be large and can carry study data, so the workbench serves its size, not its text. Whoever needs it reads the ledger."""
-    if (decision or {}).get("kind") == "model_response":
+    if decision and decision.get("kind") == "model_response":
         n = decision.get("response_chars", len(decision.get("response") or ""))
         return {**decision, "response": f"<{n} characters, sealed in the ledger>"}
     return decision
@@ -343,6 +343,6 @@ def archive_campaign(eid: str) -> S.CampaignSummary:
             type="campaign-not-found", title="Campaign not found",
             detail=eid).model_dump())
     ws.set_archived(eid, True)
-    row = ws.get(eid)
+    row = ws.get(eid) or {}
     return S.CampaignSummary(id=eid, title=row.get("question") or eid,
                              status=row_status(row))

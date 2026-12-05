@@ -91,7 +91,7 @@ def decompose_program(slug: str, body: S.DecomposeIn | None = None) -> S.Decompo
     from proef.problem_tree import decompose_with_agent
     doc = p.get("program") or {}
     lim = limits_of(doc)
-    objective = ((body and body.objective) or "").strip() or doc.get("objective") or p["name"]
+    objective = ((body.objective if body else None) or "").strip() or doc.get("objective") or p["name"]
     try:
         tree = decompose_with_agent(model_from_env(), objective, context=f"program gate: {gate_of(doc).label}",
                                     limits=_tree_limits(lim))
@@ -211,6 +211,6 @@ def list_trees(slug: str) -> list[S.TreeView]:
         except HTTPException:
             continue
         out.append(_view(d["tree_id"], d["objective"], d.get("by", "someone"),
-                         r.ts.timestamp() if getattr(r, "ts", None) else None,
+                         r.envelope.created_at,
                          tree, d.get("campaigns", {}), {k: int(v) for k, v in (d.get("allocation") or {}).items()}))
     return list(reversed(out))

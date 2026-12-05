@@ -147,6 +147,8 @@ def evidence_panel_svg() -> str:
         pts = [(c, max(0.0, RMAX / (1 + t / c) + rr.gauss(0, SIGMA)))
                for c in (0.5, 2, 10, 40)]
         f = fit_ic50_ci(pts, None)
+        if f is None:      # the demo series is built to be fittable; if it is not, say so rather than draw nothing
+            raise ValueError(f"{lab}: the demo series could not be fitted")
         svg = dose_response_svg(
             pts, ic50=f["ic50"], ci=(f["ci_low"], f["ci_high"]),
             title=f"{lab}: fit {f['ic50']:.1f} µM"
@@ -178,6 +180,8 @@ def run_evidence_svg(items: list[dict]) -> str:
         try:
             f = fit_ic50_ci(pts, None)
         except Exception:  # noqa: BLE001 (a series that cannot be fitted is left out of the figure)
+            continue
+        if f is None:            # too few usable points to bootstrap: left out, like a failed fit
             continue
         label = it.get("label") or Path(it["path"]).stem
         title = (f"{label}: fit {f['ic50']:.1f} "

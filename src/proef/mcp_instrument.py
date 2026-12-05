@@ -32,7 +32,7 @@ import json
 import subprocess
 import sys
 import time
-from typing import Any
+from typing import IO, Any
 
 from proef.core.contracts import (AssayResult, Envelope, InstrumentInfo,
                                      Measurement, ProtocolSubmission,
@@ -108,17 +108,23 @@ class McpLabAdapter:
 
     # -- JSON-RPC plumbing ---------------------------------------------------
 
+    def _pipes(self) -> tuple[IO[str], IO[str]]:
+        if self._proc.stdin is None or self._proc.stdout is None:
+            raise McpError("instrument server has no stdio pipes")
+        return self._proc.stdin, self._proc.stdout
+
     def _rpc(self, method: str, params: dict) -> Any:
         if self._proc.poll() is not None:
             raise McpError("instrument server exited")
         self._id += 1
         req = {"jsonrpc": "2.0", "id": self._id, "method": method,
                "params": params}
-        self._proc.stdin.write(json.dumps(req) + "\n")
-        self._proc.stdin.flush()
+        stdin, stdout = self._pipes()
+        stdin.write(json.dumps(req) + "\n")
+        stdin.flush()
         deadline = time.monotonic() + self.timeout
         while time.monotonic() < deadline:
-            line = self._proc.stdout.readline()
+            line = stdout.readline()
             if not line:
                 raise McpError("instrument server closed the stream")
             line = line.strip()
@@ -136,8 +142,8 @@ class McpLabAdapter:
                         "result": {"action": "decline",
                                    "reason": "no human channel bound to "
                                              "this session"}}
-                self._proc.stdin.write(json.dumps(resp) + "\n")
-                self._proc.stdin.flush()
+                stdin.write(json.dumps(resp) + "\n")
+                stdin.flush()
                 continue
             if msg.get("id") == self._id:
                 if "error" in msg:
@@ -266,7 +272,8 @@ class McpLabAdapter:
 
     def close(self) -> None:
         try:
-            self._proc.stdin.close()
+            if self._proc.stdin is not None:
+                self._proc.stdin.close()
             self._proc.terminate()
             self._proc.wait(timeout=5)
         except Exception:  # noqa: BLE001 (a server that will not stop politely is killed)

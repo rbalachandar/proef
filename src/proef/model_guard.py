@@ -93,7 +93,8 @@ class ModelGuard:
 
     def check(self, role: str, prompt: str = "") -> tuple[int, str]:
         """Refuse or hold as the halt, pause and budget require, record the call, and return (its number, its prompt hash)."""
-        halt = (self.gov.get("halt").engaged() if self.gov.get("halt") else None)
+        halt_switch = self.gov.get("halt")
+        halt = halt_switch.engaged() if halt_switch else None
         if halt:
             self._refuse(role, f"[halt] operator stop-condition engaged: {halt.get('reason', '')}", "halt_refusal")
         pause = self.gov.get("pause")

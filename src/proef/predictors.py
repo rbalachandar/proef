@@ -129,7 +129,7 @@ class PredictorRegistry:
                 out.append({**base, "status": "error", "reason": err})
                 continue
             raw = raw if isinstance(raw, dict) else {}
-            got = raw.get("values") if isinstance(raw.get("values"), dict) else {}
+            got: dict = raw.get("values") if isinstance(raw.get("values"), dict) else {}
             # iterate the DECLARED endpoints, never the tool's own dict, so a flood of keys costs nothing
             values = {e: got[e] for e in spec.endpoints if e in got and (_finite(got[e]) or isinstance(got[e], bool))}
             if not values:

@@ -91,6 +91,13 @@ allowed-unresolved-imports = [
 [tool.ty.src]
 include = ["src"]
 
+[[tool.ty.overrides]]
+# RDKit's stubs list its C++ descriptors as missing; the calls are valid and exercised by the chemistry tests
+include = ["src/proef/adapters/admet.py", "src/proef/adapters/bio/rdkit_ops.py", "src/proef/adapters/bio/tox_alerts.py",
+           "src/proef/adapters/models/llm_policy.py", "src/proef/benchmark.py", "src/proef/evals/hallucination.py"]
+[tool.ty.overrides.rules]
+missing-attribute = "ignore"
+
 [tool.ty.rules]
 # Errors (the build fails): wrong calls, wrong returns, missing names. These are the ones that crash at run time.
 # Warnings (reported, not blocking): the Optional-narrowing family. Burn these down module by module, then promote

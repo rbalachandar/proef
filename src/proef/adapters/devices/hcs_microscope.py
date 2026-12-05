@@ -78,7 +78,7 @@ class HCSMicroscopeAdapter:
                 "simulates (ROADMAP S-T4). Refusing to fabricate "
                 "'instrument' readings (simulator=False)")
         self.simulator = simulator
-        self._runs: dict[str, dict] = {}
+        self._runs: dict[str, Any] = {}  # run id -> the submitted protocol
         if simulator:
             from proef.adapters.lab.imaging import ImagingPlateReader
             self._plate = ImagingPlateReader(seed=seed)

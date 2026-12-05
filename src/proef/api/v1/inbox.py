@@ -6,6 +6,8 @@ yet). Approvals are decided here; reviews are decided on the hypothesis.
 """
 from __future__ import annotations
 
+from typing import Any
+
 from fastapi import APIRouter, HTTPException, Query, Request
 
 from proef.api.v1 import schemas as S
@@ -44,7 +46,7 @@ def _review_items() -> list[S.InboxItem]:
                 continue
             v = h.verdict
             rng = f" [{v.ci[0]:.3g} – {v.ci[1]:.3g}]" if v and v.ci else ""
-            base = dict(id=f"rev:{dg.id}:{h.id}", kind="review",
+            base: dict[str, Any] = dict(id=f"rev:{dg.id}:{h.id}", kind="review",
                         campaign_id=dg.id, campaign_title=dg.title,
                         hypothesis_id=h.id, candidate=h.head)
             if h.review is None:

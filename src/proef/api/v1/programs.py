@@ -8,6 +8,8 @@ the best result so far".
 """
 from __future__ import annotations
 
+from typing import Any
+
 import time
 
 from fastapi import APIRouter, HTTPException, Request
@@ -113,7 +115,7 @@ def _program(p: dict, with_detail: bool):
                   refuted=sum(x.refuted for x in f),
                   abstained=sum(x.abstained for x in f),
                   judged=sum(x.judged for x in f))
-    base = dict(
+    base: dict[str, Any] = dict(
         slug=p["slug"], name=p["name"], objective=doc.get("objective") or None,
         modality=doc.get("modality") or None, mode=p.get("mode"), limits=limits_of(doc), gate=gate,
         pause=pauses_for(None, p["slug"])[1],

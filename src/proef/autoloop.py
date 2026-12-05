@@ -535,8 +535,13 @@ def _make_candidate(h, protocol, cfg, store, say, synth_cache) -> bool:
                 and cfg.synthesis_backend != "none"):
             from proef.adapters.retrosynthesis import \
                 get_retrosynthesis_adapter
-            plans = get_retrosynthesis_adapter(
-                cfg.synthesis_backend).plan_routes(smi)
+            router = get_retrosynthesis_adapter(cfg.synthesis_backend)
+            plan_routes = getattr(router, "plan_routes", None)
+            if plan_routes is None:    # "simulated" gives one route, not the multi-route plan this gate needs
+                raise ValueError(
+                    f"synthesis_backend {cfg.synthesis_backend!r} cannot plan routes for the Make gate; "
+                    "use 'rule-based' or 'none'")
+            plans = plan_routes(smi)
             viable = [p for p in plans if p.feasible]
             if not viable:
                 say(f"{h.candidate}: NO VIABLE SYNTHESIS ROUTE, "

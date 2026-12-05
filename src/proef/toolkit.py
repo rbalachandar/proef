@@ -165,7 +165,7 @@ class AgentToolkit:
         self.actor = actor
         self.tpp = tpp
         self.branch = branch_id
-        self._runs: dict[str, dict] = {}
+        self._runs: dict[str, Any] = {}  # run id -> the submitted protocol
         self._admet = None
         self._retro = None
         self._variant_scorer = None

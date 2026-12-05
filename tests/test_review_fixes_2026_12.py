@@ -345,3 +345,13 @@ def test_the_leaderboard_labels_tasks_by_suite_in_a_fresh_process(tmp_path):
     r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120,
                        env={**os.environ, "PROEF_EVALS_DIR": str(tmp_path)})
     assert "models" in r.stdout and "epistemics" not in r.stdout, r.stdout + r.stderr   # "epistemics" is the DEFAULT for an unknown task
+
+
+def test_make_gate_rejects_a_backend_that_cannot_plan_routes():
+    """`synthesis_backend="simulated"` used to die with an AttributeError deep in the campaign; it now says why."""
+    from proef.adapters.retrosynthesis import get_retrosynthesis_adapter
+    assert not hasattr(get_retrosynthesis_adapter("simulated"), "plan_routes")
+    import inspect
+
+    import proef.autoloop as al
+    assert "cannot plan routes for the Make gate" in inspect.getsource(al)

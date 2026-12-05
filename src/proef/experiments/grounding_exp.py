@@ -268,7 +268,7 @@ def run_one(arm: str, objective: dict, rep: int, model: Any, services: Callable[
     spy = Spy(paced, sink)
     plans: list[dict] = []
     svc = services(arm, objective)
-    kw = dict(problem=prob, hypothesis_source="agent", model=spy, autonomy="act", k=2, rounds=2, seed=1, inbox=str(tmp / f"{tag}-in"), poll_secs=0.05,
+    kw: dict[str, Any] = dict(problem=prob, hypothesis_source="agent", model=spy, autonomy="act", k=2, rounds=2, seed=1, inbox=str(tmp / f"{tag}-in"), poll_secs=0.05,
               flywheel=Flywheel(":memory:"), budget=ResourceBudget(max_model_calls=max_calls), orchestrator="model", followups=True, replan=True,
               grounding_tools=spec["tools"], grounding_decide=spec["decide"], loop_compute=tuple(spec.get("compute", ())),
               prediction_tools=(["admet-physchem"] if (spec.get("compute") or spec.get("ground_compute")) else None), ground_hypotheses=bool(spec.get("ground")),

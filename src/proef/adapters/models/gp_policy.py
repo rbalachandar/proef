@@ -13,6 +13,8 @@ is bit-identical, not merely same-seed.
 """
 from __future__ import annotations
 
+from typing import Any
+
 
 
 class GaussianProcessPolicy:
@@ -66,7 +68,8 @@ class GaussianProcessPolicy:
             fit_gpytorch_mll(mll)
         else:                                # fixed noise => no optimizer, exact reruns
             fixed = 1e-3 if self.noise == "fixed" else float(self.noise)
-            gp.likelihood.noise = float(fixed)
+            likelihood: Any = gp.likelihood           # gpytorch takes a float here and stores a tensor
+            likelihood.noise = fixed
         gp.eval()
         self._gp = gp
         self.ad = ApplicabilityDomain.from_smiles([s for s, _ in data],

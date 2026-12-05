@@ -35,7 +35,7 @@ class SandboxSession:
         self.image = image
         self.runner = runner
         self.python = python
-        self.sandbox = None
+        self.sandbox: Any = None
         if mode == "off":
             return
         if mode != "per_experiment":

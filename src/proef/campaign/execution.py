@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 import time
 from pathlib import Path
+from collections.abc import Sequence
 from typing import Any, Callable
 
 from proef.core.contracts import (
@@ -417,7 +418,7 @@ def _limit_reason(cfg, gov, clock, store, actor, say, round_no, final: bool = Fa
 
 
 def _export_instrument_file(inbox: Path, run_id: str, candidate: str,
-                            concentrations: tuple[str, ...], lab: Any = None,
+                            concentrations: Sequence[str], lab: Any = None,
                             noise_variant: int = 0, replicates: int | None = None) -> None:
     """Stand-in for the instrument finishing: it drops its export in the
     outbox. Uses the lab's per-compound ground truth when available so the

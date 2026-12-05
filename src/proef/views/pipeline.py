@@ -62,7 +62,7 @@ def pipeline_data(recs) -> dict:
             run_ts[d["run_id"]] = ts or 0
             run_instr[d["run_id"]] = d.get("instrument", "")
         elif et == "hypothesis_tested":
-            hid = d.get("hypothesis_id") or art_id
+            hid = str(d.get("hypothesis_id") or art_id)
             if d.get("run_id"):
                 run_map.setdefault(hid, []).append(d["run_id"])
             # legacy verdict-bearing 'tested' records (pre-2026-10 event

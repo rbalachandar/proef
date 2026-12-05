@@ -12,7 +12,7 @@ lint:               ## ruff: errors, bugbear, async, security (config in pyproje
 	$(PY) -m ruff check src tests scripts
 
 typecheck:          ## ty: wrong calls, wrong returns, missing names (the Optional-narrowing family is reported, not blocking)
-	$(PY) -m ty check --exit-zero-on-warning src
+	$(PY) -m ty check src
 
 test:               ## fast tier, in parallel (skips the slow campaign and replay tests)
 	$(PY) -m pytest tests/ -q -n auto --dist loadscope -m "not slow"

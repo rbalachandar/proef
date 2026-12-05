@@ -7,6 +7,8 @@ data, which is the opt-in case study. Task notes say so.
 """
 from __future__ import annotations
 
+from typing import Any
+
 import json
 import random
 import re
@@ -150,7 +152,7 @@ def _t_orch_checkpoints():
             if HaltOnFirst.asked == 1:
                 G.HaltSwitch().engage("eval halt")
             return Choice("follow_up" if "follow_up" in allowed else "next_round", "go on")
-    arms = {
+    arms: dict[str, dict[str, Any]] = {
         "fixed": dict(), "fixed+followups": dict(followups=True), "fixed+followups+approvals": dict(followups=True, autonomy="gate", plan_approver=approve),
         "model:stop": dict(followups=True, orchestrator="model", model=ScriptedModel(script=[{"action": "stop", "why": "enough"}])),
         "model:follow-then-next": dict(followups=True, orchestrator="model", model=ScriptedModel(script=[{"action": "follow_up"}, {"action": "next_round"}])),
@@ -220,7 +222,7 @@ def _t_orch_policy_bounds():
     from proef.autoloop import ResourceBudget
     base = Path(tempfile.mkdtemp(prefix="orchp-"))
     budget = lambda: ResourceBudget(max_total_runs=40, max_model_calls=60)      # noqa: E731
-    policies = {
+    policies: dict[str, dict[str, Any]] = {
         "fixed": dict(followups=True),
         "stop-early": dict(followups=True, orchestrator="model", model=ScriptedModel(script=[{"action": "stop"}])),
         "accept-everything": dict(followups=True, orchestrator="model", model=ScriptedModel(followup="accept", script=[{"action": "follow_up"}, {"action": "next_round"}])),

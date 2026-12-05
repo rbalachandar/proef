@@ -28,14 +28,14 @@ jobs:
         with: { python-version: "3.12" }
       - run: pip install ruff && ruff check src tests scripts
 
-  typecheck:  # ty: errors fail the build; the Optional-narrowing family is a warning to burn down (see [tool.ty.rules])
+  typecheck:  # ty: every rule is an error (see [tool.ty.rules])
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - run: pip install pydantic pydantic-settings sqlalchemy fastapi httpx python-multipart ty && pip install -e . --no-deps
-      - run: ty check --exit-zero-on-warning --python "$(python -c 'import sys; print(sys.prefix)')" src
+      - run: ty check --python "$(python -c 'import sys; print(sys.prefix)')" src
 
   core:  # P1: fast, dependency-light, no network. Every Python the package declares (>=3.10) plus the newest
     runs-on: ubuntu-latest

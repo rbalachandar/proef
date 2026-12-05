@@ -523,7 +523,7 @@ class AutoAnalysisAgent:
 
         # a physically failed plate confirms nothing (P1-6): flag for the
         # operator, record the failure mode, abstain — never retry blindly
-        vals = [r.get("value") for r in recs
+        vals = [float(r["value"]) for r in recs
                 if isinstance(r.get("value"), (int, float))]
         phys = _fm(vals) if vals else _fm([], error="no readings")
         if phys["kind"] == "physical":
@@ -543,7 +543,7 @@ class AutoAnalysisAgent:
             # replicate CI, is decided against the SAME pre-registered
             # gate. No fake 1.0 ratio; agreement = same gate decision
             # (computed in _finish_confirmation via classify)
-            pairs = [(r.get("conc_um"), r.get("value")) for r in recs
+            pairs = [(float(r["conc_um"]), float(r["value"])) for r in recs
                      if r.get("sample") == cand and not r.get("control")
                      and isinstance(r.get("conc_um"), (int, float))
                      and isinstance(r.get("value"), (int, float))]
@@ -553,7 +553,7 @@ class AutoAnalysisAgent:
                 secondary = sum(top_vals) / len(top_vals)
                 secondary_ci = replicate_ci(top_vals)
             else:
-                singles = [r.get("value") for r in recs
+                singles = [float(r["value"]) for r in recs
                            if r.get("sample") == cand
                            and not r.get("control")
                            and isinstance(r.get("value"), (int, float))]

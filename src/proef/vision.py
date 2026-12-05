@@ -106,8 +106,9 @@ class VisionWellReader:
         import numpy as np
 
         raw = [np.asarray(img).astype(np.float64) for img in images]
-        lo = min(a.min() for a in raw)
-        hi = max(a.max() for a in raw) or 1.0
+        every = np.concatenate([a.ravel() for a in raw])
+        lo = float(every.min())
+        hi = float(every.max()) or 1.0
         # joint normalization: preserves RELATIVE brightness across wells
         arrs = [((a - lo) / (hi - lo) * 255.0).astype(np.uint8) for a in raw]
         sep = np.full((arrs[0].shape[0], 6), 255, dtype=np.uint8)  # white separators

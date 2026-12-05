@@ -141,7 +141,7 @@ class _Run:
     store: Any
     actor: Any
     tracker: Any
-    say: Callable[[str], None]
+    say: Callable[[str], object]
     gateway: Any
     problem: Any
     gov: dict
@@ -181,7 +181,7 @@ class _Prepared:
 
 
 def _prepare(cfg: CampaignConfig, lab: Any, store: ProvenanceStore, approver: Callable[[str], bool] | None,
-             notify: Callable[[str], None] | None, sandbox: Any) -> _Prepared | CampaignReport:
+             notify: Callable[[str], object] | None, sandbox: Any) -> _Prepared | CampaignReport:
     """Validate the config, wire governance, the lab and the gateway, propose and gate the portfolio, and build the
     run state. Returns the CampaignReport itself when a person declines the plan, before anything is submitted."""
     clock = _Clock()                     # the wall clock a budget's wall_clock_secs is measured against, minus waits on people
@@ -291,7 +291,7 @@ def _prepare(cfg: CampaignConfig, lab: Any, store: ProvenanceStore, approver: Ca
 def run_campaign(cfg: CampaignConfig, lab: Any,
                  store: ProvenanceStore,
                  approver: Callable[[str], bool] | None = None,
-                 notify: Callable[[str], None] | None = None,
+                 notify: Callable[[str], object] | None = None,
                  sandbox: Any = None) -> CampaignReport:
     """Start-to-finish: problem -> portfolio -> filter -> test -> verdict -> confirm."""
     prep = _prepare(cfg, lab, store, approver, notify, sandbox)

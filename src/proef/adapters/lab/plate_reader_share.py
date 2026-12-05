@@ -72,8 +72,8 @@ class PlateReaderShare:
             measurements.append(Measurement(
                 sample_id=sample, assay_type=self.assay,
                 value=r["ic50_um"], unit="uM",
-                derived_metrics={"ic50_um": r["ic50_um"],
-                                 "z_prime": plate.z_prime},
+                derived_metrics={"ic50_um": float(r["ic50_um"]),
+                                 **({"z_prime": plate.z_prime} if plate.z_prime is not None else {})},
             ))
         return AssayResult(
             envelope=Envelope(experiment_branch_id="plate-reader-share"),

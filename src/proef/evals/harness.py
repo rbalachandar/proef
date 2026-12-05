@@ -323,7 +323,7 @@ def leaderboard_payload() -> dict[str, Any]:
     except Exception:  # noqa: BLE001 (the suite imports optional packages; without them tasks are simply unlabelled)
         suite_map = {}
 
-    tasks = []
+    tasks: list[dict[str, Any]] = []
     for r in raw:
         skipped = str(r.get("notes", "")).startswith("SKIPPED")
         score = float(r.get("score", 0.0))

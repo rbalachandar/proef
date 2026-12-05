@@ -233,7 +233,7 @@ def _trust(recs, out, advs, durc, last) -> None:
 def _evidence(recs, out, last, data_dir) -> None:
     # evidence: recorded plate files for this branch's runs
     # a plate is evidence whether the lab ran it or a person submitted it
-    run_ids = {d.get("run_id") for r in recs
+    run_ids = {str(d["run_id"]) for r in recs
                if (d := r.decision or {}) and d.get("run_id")
                and (r.event_type.value == "lab_run"
                     or d.get("kind") == "results_submitted")}

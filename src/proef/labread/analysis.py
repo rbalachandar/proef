@@ -264,7 +264,7 @@ def _read_pubchem(path, _unit: dict):
 def _read_npy(path) -> PlateResult:
     """Imaging tiles (.npy): analyzed by the imaging plate reader."""
     from proef.adapters.lab.imaging import analyze_plate
-    plate = {p.stem: {"image": __import__("numpy").load(p), "sample_id": p.stem,
+    plate: dict[str, dict[str, Any]] = {p.stem: {"image": __import__("numpy").load(p), "sample_id": p.stem,
                       "conc_um": None, "artifact": ""}
              for p in sorted(path.parent.glob("*.npy"))}
     analysis = analyze_plate(plate)

@@ -1,6 +1,8 @@
 """The task suite. Add tasks here; the harness scores them."""
 from __future__ import annotations
 
+from typing import Any
+
 from proef.fitting import hill_response
 
 from pathlib import Path
@@ -351,7 +353,7 @@ def _a_repro():
                    if (r.decision or {}).get("lot"))
     lots2 = sorted((r.decision or {}).get("lot", "") for r in recs2
                    if (r.decision or {}).get("lot"))
-    same = v1 == v2 and lots1 == lots2 and lots1
+    same = bool(v1 == v2 and lots1 == lots2 and lots1)
     score = 1.0 if same else 0.0
     return TaskResult("agent-workflow-repro",
                       "workflow reproducibility (exact)",
@@ -502,7 +504,7 @@ def _t_flywheel():
 
     fw = Flywheel(":memory:")
     # campaign 1: impossible bar (0.001 uM) on family "scaffold-A"
-    specs_a = [{"statement": f"X-{i} binds", "candidate": f"X-{i}",
+    specs_a: list[dict[str, Any]] = [{"statement": f"X-{i} binds", "candidate": f"X-{i}",
                 "assay_type": "binding", "predicted": "<=0.001",
                 "predicted_value": 0.001, "family": "scaffold-A"}
                for i in (1, 2)]
@@ -761,16 +763,12 @@ def _t_governance():
 
     # 2. HUMAN column: no approver -> refused; approver -> allowed + recorded
     g, lab, store = gw(HaltSwitch(path=tmp / "H2"), approver=None)
-    rid, why = g.submit(ProtocolSubmission(
-        **{**proto.model_dump(),
-           "reagents": [ReagentSpec(name="cells", amount="1 mL",
-                                    bsl_level=2)]}))
+    rid, why = g.submit(proto.model_copy(update={
+        "reagents": [ReagentSpec(name="cells", amount="1 mL", bsl_level=2)]}))
     human_ok = rid is None and "no approver" in why
     g2, lab2, store2 = gw(HaltSwitch(path=tmp / "H3"), approver=lambda t: True)
-    rid, _ = g2.submit(ProtocolSubmission(
-        **{**proto.model_dump(),
-           "reagents": [ReagentSpec(name="cells", amount="1 mL",
-                                    bsl_level=2)]}))
+    rid, _ = g2.submit(proto.model_copy(update={
+        "reagents": [ReagentSpec(name="cells", amount="1 mL", bsl_level=2)]}))
     human_ok = human_ok and rid == "run-1" and any(
         (r.decision or {}).get("column") == "human" for r in store2.recs)
 
@@ -874,7 +872,7 @@ def _t_applicability_domain():
     # deterministic synthetic world: short aliphatics train the model;
     # aromatics/peptidic queries sit beyond its chemistry (true response
     # 30.0, outside every training value)
-    train = ([("C" * k + "O", 3.0 * k) for k in range(2, 7)]
+    train: list[tuple[str, float]] = ([("C" * k + "O", 3.0 * k) for k in range(2, 7)]
              + [("C" * k + "N", 3.0 * k + 0.5) for k in range(2, 7)]
              + [("CC" * k, 2.0 * k) for k in range(1, 7)])
     pol = CharRidgePolicy()

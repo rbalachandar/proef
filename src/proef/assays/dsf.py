@@ -70,7 +70,7 @@ def read_dsf(path: str | Path) -> dict:
             continue
         # Tm = the steepest point of the transition (peak |dF/dT| on a
         # 3-point window) — works for rising and falling transitions
-        tm, best = None, -1.0
+        tm, best = pts[1][0], -1.0      # (three points at least, so the loop below always runs)
         for i in range(1, len(pts) - 1):
             deriv = abs((pts[i - 1][1] - pts[i + 1][1]) / 2.0)
             if deriv > best:

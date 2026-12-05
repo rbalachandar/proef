@@ -16,7 +16,7 @@ import json
 import time
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from proef.core.contracts.analysis import (AnalysisArtifact,
                                               HumanDisposition)
@@ -50,7 +50,7 @@ def sha256_of(path: Path) -> str:
     return h.hexdigest()
 
 
-def store_artifact(aid: str, kind: str, filename: str, content: bytes) -> AnalysisArtifact:
+def store_artifact(aid: str, kind: Literal["source", "layout", "result", "report"], filename: str, content: bytes) -> AnalysisArtifact:
     """Persist upload bytes unchanged under a generated name; digest binds
     the chain to the bytes. Oversized/disallowed uploads are typed errors."""
     suffix = Path(filename).suffix.lower()

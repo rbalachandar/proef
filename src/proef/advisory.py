@@ -58,6 +58,8 @@ class AdvisoryReviewer:
                 if (s.metadata or {}).get("smiles")]
         if not smis:
             return []
+        if self.provider is None:
+            return []
         try:
             txt = self.provider.generate(
                 ToolInvocation(envelope=Envelope(experiment_branch_id="advisory"),

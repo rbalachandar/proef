@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import uuid
-from typing import Any, Callable
+from typing import Any, Callable, Literal
 
 from pydantic import BaseModel, Field
 
@@ -59,7 +59,7 @@ class SuccessCriteria(BaseModel):
 
     def classify(self, value: float,
                  ci: tuple[float | None, float | None] | None = None,
-                 extrapolation: bool = False) -> str:
+                 extrapolation: bool = False) -> Literal["validated", "invalidated", "inconclusive"]:
         """Point estimate decides; the CI can VETO certainty.
 
         If the 95% interval straddles the threshold, the honest verdict is

@@ -99,14 +99,6 @@ include = ["src/proef/adapters/admet.py", "src/proef/adapters/bio/rdkit_ops.py",
 missing-attribute = "ignore"
 
 [tool.ty.rules]
-# Errors (the build fails): wrong calls, wrong returns, missing names. These are the ones that crash at run time.
-# Warnings (reported, not blocking): the Optional-narrowing family. Burn these down module by module, then promote
-# a rule to an error here once its count reaches zero. Counts at the Dec 2026 review: 154 invalid-argument-type,
-# 47 missing-union-attribute, 27 missing-attribute, 22 not-subscriptable, 21 unsupported-operator, 12 invalid-assignment.
-invalid-argument-type = "warn"
-missing-union-attribute = "warn"
-missing-attribute = "warn"
-not-subscriptable = "warn"
-unsupported-operator = "warn"
-invalid-assignment = "warn"
-no-matching-overload = "warn"
+# Every rule is an error: the Optional-narrowing family (wrong argument type, attribute or subscript on a value that may
+# be None, ...) was burned down from 208 sites to zero in Dec 2026. A new one fails the build. A genuine false positive
+# gets a `# ty: ignore[rule]` with the reason beside it, not a looser rule here.

@@ -13,6 +13,8 @@ or the agent's tool surface (same invariant as the advisory tier).
 """
 from __future__ import annotations
 
+from typing import Any
+
 from pathlib import Path
 
 PROVENANCE_DB = "proef.db"
@@ -80,7 +82,7 @@ def fold_taste(feats_all: dict[str, dict],
                   ("mechanism", "refutation", "citation",
                    "citation_verified", "rationale")}
 
-    fams: dict[str, dict] = {}
+    fams: dict[Any, dict[str, int]] = {}
     for r in rows:
         if not r["family"]:
             continue

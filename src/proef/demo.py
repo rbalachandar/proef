@@ -56,7 +56,7 @@ def _campaign_config():
             for c, smi in DEMO_SMILES.items()]
     return CampaignConfig(
         problem=problem, hypotheses=hyps, k=3, rounds=1, autonomy="act",
-        concentrations=["0.1uM", "0.3uM", "1uM", "3uM", "10uM"],
+        concentrations=("0.1uM", "0.3uM", "1uM", "3uM", "10uM"),
         inbox=tempfile.mkdtemp(prefix="proef-demo-"), poll_secs=0.02)
 
 
@@ -81,7 +81,7 @@ def _moments(recs) -> dict[str, Any]:
         if cand == "FALSER":
             conf = d.get("confirmation") or {}
             if v == "validated" and "fake_hit" not in prelim:
-                prelim["fake_hit"] = {"observed_uM": obs, "ci95": list(ci)}
+                prelim["fake_hit"] = {"observed_uM": obs, "ci95": list(ci or ())}
             if v == "refuted" and conf:
                 out["refutation"] = {
                     "candidate": cand, "rule": conf.get("rule"),
@@ -90,7 +90,7 @@ def _moments(recs) -> dict[str, Any]:
                     "agreed": conf.get("agreed"),
                     "preliminary": prelim.get("fake_hit", {})}
         if cand == "WINNER" and v == "confirmed":
-            out["hero"] = {"observed_uM": obs, "ci95": list(ci)}
+            out["hero"] = {"observed_uM": obs, "ci95": list(ci or ())}
     return out
 
 

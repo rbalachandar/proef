@@ -11,10 +11,14 @@ failure (never a partial success dressed up as a result).
 """
 from __future__ import annotations
 
+import logging
+
 import base64
 import json
 import sys
 
+
+log = logging.getLogger(__name__)
 
 def _build_registry(tool_paths: list[str] | None = None):
     """Entry-point tools + the descriptor tool + whatever tool classes the
@@ -32,7 +36,8 @@ def _build_registry(tool_paths: list[str] | None = None):
             continue
         try:
             reg.register_tool(import_string(path)())
-        except Exception:
+        except Exception:  # noqa: BLE001 (a tool that fails to import is skipped)
+            log.warning("sandbox tool %s could not be loaded; it is not available here", path, exc_info=True)
             continue
     return reg
 
@@ -72,7 +77,7 @@ def _lab(req: dict) -> str:
             return json.dumps({"error": f"unknown lab op '{op}'"})
         return json.dumps({"result": result,
                            "lab_state": lab.export_state()})
-    except Exception as e:
+    except Exception as e:  # noqa: BLE001 (protocol boundary: the error goes back as JSON)
         return json.dumps({"error": f"{type(e).__name__}: {e}"})
 
 
@@ -91,7 +96,7 @@ def run(request_json: str) -> str:
                                 status="rejected",
                                 rejection_reason=str(e))
         return result.model_dump_json()
-    except Exception as e:  # protocol-level failure stays loud
+    except Exception as e:  # noqa: BLE001 (protocol boundary: the error goes back as JSON)  # protocol-level failure stays loud
         return json.dumps({"error": f"{type(e).__name__}: {e}"})
 
 

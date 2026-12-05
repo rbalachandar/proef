@@ -109,7 +109,7 @@ def _parse_frontmatter(text: str) -> dict[str, Any]:
         return yaml.safe_load(block) or {}
     except ImportError:
         return _naive_yaml(block)
-    except Exception:
+    except Exception:  # noqa: BLE001 (an unreadable front matter is treated as empty)
         return {}
 
 

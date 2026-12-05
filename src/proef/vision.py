@@ -11,13 +11,15 @@ Requires: imaging extra (numpy) + PROEF_LLM_*/ANTHROPIC_* env for the model.
 """
 from __future__ import annotations
 
+from proef.net import make_request, open_url
+
+
 from proef.settings import get_settings
 
 import base64
 import json
 import re
 import struct
-import urllib.request
 import zlib
 from typing import Any
 
@@ -82,12 +84,12 @@ class VisionWellReader:
                 ],
             }],
         }
-        req = urllib.request.Request(
+        req = make_request(
             f"{self.base_url}/v1/messages", data=json.dumps(body).encode(),
             headers={"Content-Type": "application/json",
                      "Authorization": f"Bearer {self.token}",
                      "anthropic-version": "2023-06-01"}, method="POST")
-        with urllib.request.urlopen(req, timeout=90) as resp:  # noqa: S310
+        with open_url(req, timeout=90) as resp:
             data = json.loads(resp.read())
         text = "".join(c.get("text", "") for c in data.get("content", [])
                        if c.get("type") == "text")
@@ -136,12 +138,12 @@ class VisionWellReader:
                 ],
             }],
         }
-        req = urllib.request.Request(
+        req = make_request(
             f"{self.base_url}/v1/messages", data=json.dumps(body).encode(),
             headers={"Content-Type": "application/json",
                      "Authorization": f"Bearer {self.token}",
                      "anthropic-version": "2023-06-01"}, method="POST")
-        with urllib.request.urlopen(req, timeout=120) as resp:  # noqa: S310
+        with open_url(req, timeout=120) as resp:
             data = json.loads(resp.read())
         text = "".join(c.get("text", "") for c in data.get("content", [])
                        if c.get("type") == "text")

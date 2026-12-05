@@ -6,6 +6,9 @@ Set NCBI_API_KEY env for higher rate limits (10 req/s vs 3 req/s).
 """
 from __future__ import annotations
 
+from proef.net import make_request, open_url
+
+
 from proef.settings import get_settings
 
 import json
@@ -40,9 +43,9 @@ class PubMedAdapter:
         if self.api_key:
             params["api_key"] = self.api_key
         url = f"{EUTILS}/{endpoint}?{urllib.parse.urlencode(params)}"
-        req = urllib.request.Request(url)
+        req = make_request(url)
         self._last_call = time.time()
-        with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310
+        with open_url(req, timeout=60) as resp:
             return resp.read()
 
     def search(self, query: str, max_results: int = 10,

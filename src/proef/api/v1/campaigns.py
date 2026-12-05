@@ -211,7 +211,7 @@ def get_curves(eid: str, hid: str) -> S.CurveSet:
     for n, it in enumerate(mine):
         try:
             res = read_plate(it["path"])
-        except Exception as exc:        # unreadable evidence file: say so
+        except Exception as exc:  # noqa: BLE001 (an unreadable evidence file is reported on the curve set)  # unreadable evidence file: say so
             out.note = f"could not read {it['run_id']}: {str(exc)[:80]}"
             continue
         pts = [(float(r["conc_um"]), float(r["value"]))

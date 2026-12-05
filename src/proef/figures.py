@@ -169,7 +169,7 @@ def run_evidence_svg(items: list[dict]) -> str:
     for it in items:
         try:
             pr = read_plate(it["path"])
-        except Exception:
+        except Exception:  # noqa: BLE001 (a plate that cannot be read is left out of the figure)
             continue
         pts = sorted({(r["conc_um"], r["value"]) for r in pr.records
                       if not r.get("control") and r.get("conc_um")})
@@ -177,7 +177,7 @@ def run_evidence_svg(items: list[dict]) -> str:
             continue
         try:
             f = fit_ic50_ci(pts, None)
-        except Exception:
+        except Exception:  # noqa: BLE001 (a series that cannot be fitted is left out of the figure)
             continue
         label = it.get("label") or Path(it["path"]).stem
         title = (f"{label}: fit {f['ic50']:.1f} "

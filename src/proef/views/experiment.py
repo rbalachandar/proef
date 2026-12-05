@@ -32,7 +32,7 @@ def _branch_records(branch: str | None, provenance_db) -> list:
     from proef.adapters.store.sqlite import get_store
     try:
         return get_store(str(provenance_db)).branch_records(branch)
-    except Exception:
+    except Exception:  # noqa: BLE001 (a read-model must not fail on one bad ledger)
         return []
 
 
@@ -87,7 +87,7 @@ def _program_relation(eid: str, spec: dict | None) -> dict | None:
                          "symbol": program_cfg.gate_symbol(pd)},
                 "modality": pd.get("modality"),
                 "mode": pd.get("mode")}
-    except Exception:
+    except Exception:  # noqa: BLE001 (no program relation to show)
         return None
 
 

@@ -297,7 +297,7 @@ def _recurse_decompose(tree: "ProblemTree", model: Any,
     import re
     try:
         doc = json.loads(re.search(r"\{.*\}", raw, re.S).group(0))
-    except Exception:
+    except (AttributeError, ValueError):
         say("sub-decomposition: unparseable model reply — level stays flat")
         return []
     frontier: list[str] = []
@@ -317,7 +317,7 @@ def _recurse_decompose(tree: "ProblemTree", model: Any,
                                 gate=_num(s.get("gate")),
                                 priority=_num(s.get("priority"), 1.0) or 1.0)
                 frontier.append(node.id)
-            except Exception as exc:        # guardrails: depth/nodes caps
+            except Exception as exc:  # noqa: BLE001 (a guardrail rejection is reported and the level stays flat)  # guardrails: depth/nodes caps
                 say(f"sub-split rejected: {exc}")
     return frontier
 
@@ -417,7 +417,7 @@ def _record_root(tree, store, root_branch: str, say) -> None:
             from proef import program as _program
             _program.record_launch(_bn_prog, tree.root.id,
                                    tree.root.objective)
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 (linking a tree to a program is reported, not fatal)
             say(f"warning: could not link tree {tree.root.id} to program "
                 f"{_bn_prog}: {exc}")
     store.append(record_for(
@@ -510,11 +510,11 @@ def _register_leaf(tree, leaf, leaf_eid: str, leaf_log, autonomy: str,
                 from proef import program as _program
                 _program.link_leaf(_bn_prog, _eid, tree.root.id,
                                    leaf.objective, _status)
-            except Exception as _exc:
+            except Exception as _exc:  # noqa: BLE001 (reported, not fatal)
                 say(f"warning: leaf {_eid} not linked to program "
                     f"{_bn_prog}: {_exc}")
         _ws.link_problem(_eid, problem.problem_id)
-    except Exception as _exc:
+    except Exception as _exc:  # noqa: BLE001 (reported, not fatal)
         say(f"warning: leaf {leaf.id} registration incomplete: {_exc}")
 
 

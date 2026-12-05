@@ -66,7 +66,7 @@ def _call(profile_name: str, op: str, source: Path, config: dict,
         raise AnalysisError("missing_source", f"source not found: {source}")
     try:
         cfg = mod.CONFIG_TYPE(**config)
-    except Exception as exc:
+    except (TypeError, ValueError) as exc:
         raise AnalysisError("invalid_config", str(exc)[:300]) from None
     try:
         return fn(mod, cfg)

@@ -95,7 +95,8 @@ class Registry:
                     try:
                         setter(ep)
                         loaded += 1
-                    except Exception:
+                    except Exception:  # noqa: BLE001 (an entry point with a missing optional dependency is skipped)
+                        log.debug("entry point %s skipped", getattr(ep, "name", ep), exc_info=True)
                         continue  # optional dep missing — skip, never fatal
         return loaded
 

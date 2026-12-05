@@ -36,9 +36,11 @@ Requires no extra dependencies (stdlib urllib + http.server for the sim).
 """
 from __future__ import annotations
 
+from proef.net import make_request, open_url
+
+
 import json
 import uuid
-import urllib.request
 from typing import Any
 
 from proef.core.contracts import (
@@ -67,12 +69,12 @@ class OpentronsTransport:
         return h
 
     def request(self, method: str, path: str, body: dict | None = None) -> dict:
-        req = urllib.request.Request(
+        req = make_request(
             f"{self.base_url}{path}",
             data=json.dumps(body).encode() if body is not None else None,
             headers=self._headers({"Content-Type": "application/json"}),
             method=method)
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:  # noqa: S310
+        with open_url(req, timeout=self.timeout) as resp:
             payload = resp.read()
             return json.loads(payload) if payload else {}
 
@@ -85,12 +87,12 @@ class OpentronsTransport:
                 f'filename="{filename}"\r\n'
                 "Content-Type: application/octet-stream\r\n\r\n"
                 ).encode() + data + f"\r\n--{boundary}--\r\n".encode()
-        req = urllib.request.Request(
+        req = make_request(
             f"{self.base_url}{path}", data=body,
             headers=self._headers(
                 {"Content-Type": f"multipart/form-data; boundary={boundary}"}),
             method="POST")
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:  # noqa: S310
+        with open_url(req, timeout=self.timeout) as resp:
             payload = resp.read()
             return json.loads(payload) if payload else {}
 

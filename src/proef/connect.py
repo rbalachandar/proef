@@ -7,6 +7,8 @@ robot's HTTP API. No vocabulary required: the tool names the device it found.
 """
 from __future__ import annotations
 
+from proef.net import open_url
+
 from pathlib import Path
 from typing import Any
 
@@ -48,18 +50,17 @@ def scan_share(directory: str | Path, max_files: int = 50) -> dict[str, Any]:
 def probe_robot(ip: str, port: int = 31950, timeout: int = 5) -> dict[str, Any]:
     """Check an Opentrons robot is reachable and identify it."""
     import json
-    import urllib.request
 
     base = ip if ip.startswith("http") else f"http://{ip}:{port}"
     try:
-        with urllib.request.urlopen(f"{base.rstrip('/')}/health", timeout=timeout) as r:
+        with open_url(f"{base.rstrip('/')}/health", timeout=timeout) as r:
             info = json.loads(r.read())
         return {"reachable": True, "name": info.get("name"),
                 "api_version": info.get("apiVersion"),
                 "adapter": "OpentronsLab",
                 "usage": f'OpentronsLab(base_url="{base}") — pair with '
                          "LabGateway(SafetyEngine)"}
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 (a reachability probe reports failure instead of raising)
         return {"reachable": False, "error": str(exc)[:120], "base_url": base}
 
 

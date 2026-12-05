@@ -172,6 +172,6 @@ def campaign_index() -> dict:
     if path.exists():
         try:
             return json.loads(path.read_text())
-        except Exception:
+        except (OSError, ValueError):
             return {}
     return {}

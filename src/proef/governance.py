@@ -66,7 +66,7 @@ class HaltSwitch:
         if self.path.exists():
             try:
                 return json.loads(self.path.read_text())
-            except Exception:
+            except (OSError, ValueError, TypeError):
                 return {"reason": "manual halt"}
         return None
 
@@ -74,7 +74,7 @@ class HaltSwitch:
         try:
             h = json.loads(self.history_path.read_text())
             return h[-limit:]
-        except Exception:
+        except (OSError, ValueError, TypeError):
             return []
 
     def engage(self, reason: str = "operator halt") -> dict:
@@ -89,7 +89,7 @@ class HaltSwitch:
             return False
         try:
             entry = json.loads(self.path.read_text())
-        except Exception:
+        except (OSError, ValueError, TypeError):
             entry = {"reason": "manual halt"}
         entry["cleared_ts"] = time.time()
         entry["cleared_by"] = by
@@ -98,7 +98,7 @@ class HaltSwitch:
             hist = json.loads(self.history_path.read_text())
         except FileNotFoundError:
             pass                                   # the first halt ever cleared: no history yet
-        except (OSError, ValueError):
+        except (OSError, ValueError, TypeError):
             # an unreadable history is kept aside, not overwritten: a halt that leaves no trace once lifted would hide
             # exactly the episode an audit needs to see
             log.warning("halt history %s is unreadable; keeping it as .corrupt and starting a new one",
@@ -132,7 +132,7 @@ class PauseRegistry:
         try:
             d = json.loads(self.path.read_text())
             return d if isinstance(d, dict) else {}
-        except Exception:
+        except (OSError, ValueError, TypeError):
             return {}
 
     def _save(self, d: dict) -> None:
@@ -155,7 +155,7 @@ class PauseRegistry:
         entry = {**entry, "resumed_ts": time.time(), "resumed_by": by}
         try:
             hist = json.loads(self.history_path.read_text())
-        except Exception:
+        except (OSError, ValueError, TypeError):
             hist = []
         self.history_path.parent.mkdir(parents=True, exist_ok=True)
         self.history_path.write_text(json.dumps(hist + [entry], indent=1))
@@ -165,7 +165,7 @@ class PauseRegistry:
     def history(self, limit: int = 20) -> list[dict]:
         try:
             return json.loads(self.history_path.read_text())[-limit:]
-        except Exception:
+        except (OSError, ValueError, TypeError):
             return []
 
     def blocking(self, problem_id: str | None, program: str | None) -> dict | None:
@@ -187,7 +187,7 @@ class SopRegistry:
     def _load(self) -> dict:
         try:
             return json.loads(self.path.read_text())
-        except Exception:
+        except (OSError, ValueError, TypeError):
             return {}
 
     @staticmethod

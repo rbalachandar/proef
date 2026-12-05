@@ -8,6 +8,9 @@ network or the data isn't there — the fallback is always labeled.
 """
 from __future__ import annotations
 
+from proef.net import make_request, open_url
+
+
 import json
 import urllib.parse
 import urllib.request
@@ -60,8 +63,8 @@ def lookup_targets(name: str) -> list[str]:
     first (gene symbols like EGFR otherwise hit interaction complexes and
     stale duplicate entries)."""
     url = f"{SEARCH}?q={urllib.parse.quote(name)}&limit=20"
-    req = urllib.request.Request(url, headers={"Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=60) as r:  # noqa: S310
+    req = make_request(url, headers={"Accept": "application/json"})
+    with open_url(req, timeout=60) as r:
         data = json.loads(r.read())
     targets = [t for t in data.get("targets", []) if t.get("target_chembl_id")]
     singles = [t for t in targets if t.get("target_type") == "SINGLE PROTEIN"]
@@ -93,7 +96,7 @@ def suggest(target_name: str, chembl_id: str | None = None) -> TargetProfile:
                 with open(path) as f:
                     pic50s = [float(r["pic50"]) for r in csv.DictReader(f)
                               if r.get("pic50")]
-            except Exception:
+            except (OSError, ValueError, KeyError):
                 continue
             gates = derive_gates(pic50s)
             if gates:
@@ -112,7 +115,7 @@ def suggest(target_name: str, chembl_id: str | None = None) -> TargetProfile:
                    f"hit gate = top-quartile potency of known actives "
                    f"(median pIC50 {med:.1f}) · lead = 10× tighter"),
             source="chembl")
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 (a failed ChEMBL lookup returns an empty profile that says why)
         return TargetProfile(
             target=target_name, chembl_id=None, n_activities=0,
             median_pic50=None, hit_ic50_nm=CONVENTIONAL_HIT_NM,

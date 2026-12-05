@@ -9,11 +9,13 @@ examples. Model version is pinned on every prediction (P5).
 """
 from __future__ import annotations
 
+from proef.net import make_request, open_url
+
+
 from proef.settings import get_settings
 
 import json
 import re
-import urllib.request
 from typing import Any
 
 
@@ -59,7 +61,7 @@ class AnthropicLLMPolicy:
             "max_tokens": max_tokens,
             "messages": [{"role": "user", "content": prompt}],
         }).encode()
-        req = urllib.request.Request(
+        req = make_request(
             f"{self.base_url}/v1/messages",
             data=body,
             headers={
@@ -69,7 +71,7 @@ class AnthropicLLMPolicy:
             },
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=90) as resp:  # noqa: S310
+        with open_url(req, timeout=90) as resp:
             data = json.loads(resp.read())
         parts = [c.get("text", "") for c in data.get("content", []) if c.get("type") == "text"]
         return "".join(parts)

@@ -14,6 +14,9 @@ tests mock the transport.
 """
 from __future__ import annotations
 
+from proef.net import make_request, open_url
+
+
 import json
 import urllib.error
 import urllib.request
@@ -38,14 +41,14 @@ class AgentEnvClient:
             self.headers["X-Agentenv-API-Key"] = api_key
 
     def _request(self, method: str, path: str, body: dict | None = None) -> dict:
-        req = urllib.request.Request(
+        req = make_request(
             f"{self.base_url}{path}",
             data=json.dumps(body).encode() if body is not None else None,
             headers=self.headers,
             method=method,
         )
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            with open_url(req, timeout=self.timeout) as resp:
                 payload = resp.read()
                 return json.loads(payload) if payload else {}
         except urllib.error.HTTPError as exc:

@@ -100,7 +100,7 @@ class SandboxSession:
                 rejection_reason=data["error"])
         try:
             return ToolResult.model_validate(data)
-        except Exception as e:
+        except Exception as e:  # noqa: BLE001 (a bad tool result is returned as a loud failure)
             return ToolResult(
                 envelope=invocation.envelope,
                 invocation_id=invocation.invocation_id,
@@ -119,7 +119,7 @@ class SandboxSession:
                                     timeout=timeout,
                                     stdin_data=json.dumps(request))
             return json.loads(out)
-        except Exception as e:                      # loud FAILED, never a
+        except Exception as e:  # noqa: BLE001 (transport failure is returned, never a silent fallback)  # loud FAILED, never a
             return {"error": f"sandbox transport: {type(e).__name__}: "
                              f"{str(e)[:200]}"}     # silent fallback
 

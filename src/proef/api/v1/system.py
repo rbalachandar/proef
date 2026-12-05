@@ -54,7 +54,7 @@ def _eval() -> S.EvalSummary | None:
     try:
         from proef.evals.harness import leaderboard_payload
         p = leaderboard_payload()
-    except Exception:
+    except Exception:  # noqa: BLE001 (the eval leaderboard is optional in the status view)
         return None
     if not p.get("available"):
         return None

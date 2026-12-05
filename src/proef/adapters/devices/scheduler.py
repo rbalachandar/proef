@@ -11,8 +11,10 @@ Overlord, Velum) — it interfaces with it via REST APIs, sending
 """
 from __future__ import annotations
 
+from proef.net import make_request, open_url
+
+
 import json
-import urllib.request
 from typing import Protocol
 
 
@@ -29,16 +31,16 @@ class HTTPScheduler:
             self.headers["Authorization"] = f"Bearer {api_key}"
 
     def post(self, path: str, body: dict) -> dict:
-        req = urllib.request.Request(
+        req = make_request(
             f"{self.base_url}{path}", data=json.dumps(body).encode(),
             headers=self.headers, method="POST")
-        with urllib.request.urlopen(req, timeout=30) as r:
+        with open_url(req, timeout=30) as r:
             return json.loads(r.read())
 
     def get(self, path: str) -> dict:
-        req = urllib.request.Request(
+        req = make_request(
             f"{self.base_url}{path}", headers=self.headers, method="GET")
-        with urllib.request.urlopen(req, timeout=30) as r:
+        with open_url(req, timeout=30) as r:
             return json.loads(r.read())
 
 

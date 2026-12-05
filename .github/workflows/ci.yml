@@ -37,12 +37,16 @@ jobs:
       - run: pip install pydantic pydantic-settings sqlalchemy fastapi httpx python-multipart ty && pip install -e . --no-deps
       - run: ty check --exit-zero-on-warning --python "$(python -c 'import sys; print(sys.prefix)')" src
 
-  core:  # P1: fast, dependency-light, no network
+  core:  # P1: fast, dependency-light, no network. Every Python the package declares (>=3.10) plus the newest
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
-        with: { python-version: "3.12" }
+        with: { python-version: "${{ matrix.python }}" }
       - run: pip install pydantic pydantic-settings sqlalchemy pytest pytest-xdist fastapi httpx python-multipart && pip install -e . --no-deps
       - name: Unit suite (offline — live docker contract has its own job)
         env: {PROEF_SKIP_DOCKER: "1"}

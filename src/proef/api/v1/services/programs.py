@@ -23,7 +23,7 @@ def gate_of(doc: dict) -> S.Gate:
     if value is None:
         try:
             value = program_cfg.gate_threshold_um(doc)
-        except Exception:
+        except Exception:  # noqa: BLE001 (a program without a numeric gate has none to show)
             value = None
     metric = program_cfg.gate_metric(doc)
     unit = program_cfg.gate_unit(doc)

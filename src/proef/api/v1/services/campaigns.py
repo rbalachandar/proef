@@ -424,7 +424,7 @@ def campaign_for_problem(pid: str) -> tuple[str, str] | None:
     try:                      # a running campaign announces its branch itself
         from proef.autoloop import announced_branches
         announced = {v: k for k, v in announced_branches().items()}
-    except Exception:
+    except Exception:  # noqa: BLE001 (best effort: the branch map is optional)
         announced = {}
     for e in ws.ongoing() + ws.finished(500):
         ag = (e.get("payload") or {}).get("agent") or {}

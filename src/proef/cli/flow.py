@@ -33,7 +33,7 @@ def cmd_auto(args: argparse.Namespace) -> int:
             from proef.adapters.models.from_env import model_status
             if model_status("critic")["configured"]:
                 cfg_doc["_critic"] = model_from_env("critic")      # the critic is the main model unless PROEF_LLM_CRITIC_* says otherwise
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 (CLI boundary: the reason is printed)
             print(f"agent hypothesis source needs a model: {exc}",
                   file=sys.stderr)
             return 2

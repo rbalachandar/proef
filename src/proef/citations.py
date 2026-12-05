@@ -13,6 +13,9 @@ Statuses:
 """
 from __future__ import annotations
 
+from proef.net import make_request, open_url
+
+
 import json
 import re
 import urllib.error
@@ -48,15 +51,15 @@ def parse(citation: str) -> tuple[str, str] | None:
 
 
 def _default_fetch(url: str) -> bytes:
-    req = urllib.request.Request(url, headers={"Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as r:  # noqa: S310
+    req = make_request(url, headers={"Accept": "application/json"})
+    with open_url(req, timeout=30) as r:
         return r.read()
 
 
 def _load_cache() -> dict:
     try:
         return json.loads(CACHE.read_text())
-    except Exception:
+    except (OSError, ValueError):
         return {}
 
 
@@ -107,7 +110,7 @@ def verify(citation: str, fetch: Callable[..., Any] = _default_fetch) -> dict:
             out = {"status": "invalid", "kind": kind, "detail": f"{kind} not found (HTTP 404)"}
         else:
             return {"status": "check-failed", "kind": kind, "detail": f"HTTP {exc.code}"}
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 (a network failure is NOT evidence of a fake citation)
         # network failure is NOT evidence of a fake citation
         return {"status": "check-failed", "kind": kind,
                 "detail": str(exc)[:80]}

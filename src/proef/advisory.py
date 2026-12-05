@@ -24,7 +24,7 @@ class AdvisoryReviewer:
             try:                       # any configured provider; none configured -> rules only
                 from proef.adapters.models.from_env import model_from_env
                 self.provider = model_from_env()
-            except Exception:
+            except Exception:  # noqa: BLE001 (no provider configured: the advisory layer runs on rules only)
                 self.provider = None
 
     def review(self, protocol) -> dict:
@@ -74,5 +74,5 @@ class AdvisoryReviewer:
                      "note": c.get("concern", "")[:160],
                      "severity": c.get("severity", "info")}
                     for c in doc.get("concerns", [])]
-        except Exception:
+        except Exception:  # noqa: BLE001 (advisory failure must never block or crash a campaign)
             return []          # advisory failure must never block or crash

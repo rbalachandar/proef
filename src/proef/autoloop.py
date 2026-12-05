@@ -162,14 +162,14 @@ def announce_branch(eid: str, problem_id: str) -> None:
         if f.exists():
             try:
                 m = json.loads(f.read_text())
-            except Exception:
+            except (OSError, ValueError):
                 _log.warning("branch-map unreadable; rebuilding", exc_info=True)
                 m = {}
         if m.get(eid) == problem_id:
             return
         m[eid] = problem_id
         f.write_text(json.dumps(m))
-    except Exception:
+    except (OSError, ValueError):
         _log.warning("could not announce branch %s -> %s", eid, problem_id,
                      exc_info=True)
 
@@ -180,7 +180,7 @@ def announced_branches() -> dict:
         from proef.paths import CAMPAIGN_DIR
         f = CAMPAIGN_DIR / "branch-map.json"
         return json.loads(f.read_text()) if f.exists() else {}
-    except Exception:
+    except (OSError, ValueError):
         _log.warning("branch-map unreadable", exc_info=True)
         return {}
 

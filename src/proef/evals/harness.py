@@ -318,8 +318,9 @@ def leaderboard_payload() -> dict[str, Any]:
 
     suite_map: dict[str, str] = {}
     try:
+        from proef.evals import tasks as _tasks  # noqa: F401  (importing it REGISTERS the suite: without it TASKS is empty)
         suite_map = {t.task_id: t.suite for t in TASKS}
-    except Exception:                      # TASKS imports optional packages; without them tasks are simply unlabelled
+    except Exception:  # noqa: BLE001 (the suite imports optional packages; without them tasks are simply unlabelled)
         suite_map = {}
 
     tasks = []

@@ -138,7 +138,7 @@ class AutoAnalysisAgent:
             result, early = self._read_checked(event)
             if early is not None:
                 return early
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 (an unreadable instrument file is reported, not raised)
             return self._unreadable(event, exc)
         if getattr(result, "kind", "") == "measurements":
             self.notify(f"read {len(result.records)} measurements for "

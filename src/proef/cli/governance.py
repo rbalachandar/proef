@@ -88,7 +88,7 @@ def cmd_materials_run(args: argparse.Namespace) -> int:
                                     status="verdict_recorded" if
                                     rep["verdict"] == "validated" else
                                     "failed")
-        except Exception as exc:     # the report is still printed; say plainly that the program link was not recorded
+        except Exception as exc:  # noqa: BLE001 (CLI boundary: the reason is printed)  # the report is still printed; say plainly that the program link was not recorded
             print(f"warning: could not attach this run to program {_doc['program']!r}: {exc}", file=sys.stderr)
     print(_json.dumps({"problem": rep["problem_id"],
                        "verdict": rep["verdict"],

@@ -78,7 +78,7 @@ def _is_dose_response(f: Path, ctx: dict) -> bool:
         hdr = [c.lower() for c in rows[0]] if rows else []
         return any("conc" in c for c in hdr) and any(
             k in c for c in hdr for k in ("rfu", "value", "response", "abs"))
-    except Exception:
+    except Exception:  # noqa: BLE001 (cosmetics must never kill the diary)
         return False
 
 
@@ -126,7 +126,7 @@ def _is_robot_log(f: Path, ctx: dict) -> bool:
                 "steps" in d or "ops" in d
                 or (isinstance(d, list) and d and isinstance(d[0], dict)
                     and any(k in d[0] for k in ("op", "step", "action"))))
-        except Exception:
+        except Exception:  # noqa: BLE001 (cosmetics must never kill the diary)
             return False
     return False
 
@@ -149,7 +149,7 @@ def _render_generic_table(f: Path, ctx: dict) -> str:
     """Genomics/QC CSVs and anything else tabular: show the data honestly."""
     try:
         rows = _read_rows(f)
-    except Exception as exc:
+    except Exception as exc:  # noqa: BLE001 (cosmetics must never kill the diary)
         return _block("instrument output", "unrenderable export",
                       _esc(str(exc))[:120])
     head = f"{len(rows)} rows · {ctx.get('assay') or 'assay'} output"
@@ -176,7 +176,7 @@ def dispatch_output(f: Path, ctx: dict) -> str:
                 out = renderer(f, ctx)
                 if out:
                     return out
-        except Exception as exc:  # cosmetics must never kill the diary
+        except Exception as exc:  # noqa: BLE001 (cosmetics must never kill the diary)  # cosmetics must never kill the diary
             return _block("instrument output", "render failed",
                           _esc(str(exc))[:120])
     return _block("instrument output", "unrecognized format",

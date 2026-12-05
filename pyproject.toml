@@ -55,7 +55,7 @@ src = ["src", "tests"]
 extend-exclude = ["web", "case-studies"]
 
 [tool.ruff.lint]
-select = ["F", "E", "B", "ASYNC", "S"]
+select = ["F", "E", "B", "ASYNC", "S", "BLE"]
 ignore = [
     "E501",     # line length: wrapped by hand
     "E741",     # short names (l, O) in numeric code
@@ -65,16 +65,14 @@ ignore = [
     "B905",     # zip(strict=): 31 sites, no bug known
     "S311",     # `random` drives simulators and seeded tests, never a secret
     # Baseline, to burn down (counts at the Dec 2026 review). New code must not add to them:
-    "BLE001",   # not enabled: 59 blind `except Exception` sites, most deliberate "degrade visibly"
-    "S310",     # urlopen with a non-literal URL: 28 sites. Next: one `safe_urlopen` that only allows https
     "S603", "S607",   # subprocess with an argument list (no shell): reviewed, kept
     "S324",     # sha1/md5 used as an id, not for security
     "S608",     # reviewed: the one string-built SQL is an ALTER with constant column names
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["S101", "S105", "S106", "S108", "S110", "S112", "B011", "B007", "B017", "B018", "E401", "E402", "E701", "E702", "E731", "F841"]
-"scripts/**" = ["S101", "S108", "B023", "B007", "E702"]
+"tests/**" = ["BLE001", "S310", "S101", "S105", "S106", "S108", "S110", "S112", "B011", "B007", "B017", "B018", "E401", "E402", "E701", "E702", "E731", "F841"]
+"scripts/**" = ["BLE001", "S310", "S101", "S108", "B023", "B007", "E702"]
 "**/__init__.py" = ["F401"]
 
 [tool.ruff.lint.flake8-bugbear]

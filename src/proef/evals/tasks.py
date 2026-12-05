@@ -977,7 +977,7 @@ def _t_sandbox_isolation():
         loud_refusal = False
     except NotImplementedError:
         loud_refusal = True
-    except Exception:
+    except Exception:  # noqa: BLE001 (any other failure is not the loud refusal this check wants)
         loud_refusal = False
     checks["loud_degradation"] = loud_refusal
 

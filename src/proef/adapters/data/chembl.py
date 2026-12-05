@@ -7,9 +7,11 @@ ground truth for case study 01.
 """
 from __future__ import annotations
 
+from proef.net import make_request, open_url
+
+
 import csv
 import math
-import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -35,8 +37,8 @@ def fetch_target_activities(target_chembl_id: str = "CHEMBL203",
     url: str | None = (f"{BASE}?target_chembl_id={target_chembl_id}"
                        "&assay_type=B&limit=1000")
     while url and len(rows) < max_records:
-        req = urllib.request.Request(url, headers={"Accept": "application/json"})
-        with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310
+        req = make_request(url, headers={"Accept": "application/json"})
+        with open_url(req, timeout=60) as resp:
             data = json_loads(resp.read())
         activities = data.get("activities", [])
         for a in activities:

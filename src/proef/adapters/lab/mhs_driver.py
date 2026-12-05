@@ -16,10 +16,12 @@ will be firmed up against the real spec.
 """
 from __future__ import annotations
 
+from proef.net import make_request, open_url
+
+
 from proef.settings import get_settings
 
 import json
-import urllib.request
 from typing import Any
 
 from proef.core.device_card import DeviceCard, builtin_card, load_card, to_agent_text
@@ -47,10 +49,10 @@ class MhsDriverLab:
     def _call(self, path: str, payload: dict | None = None) -> dict:
         url = f"{self.mhs_url}/{path.lstrip('/')}"
         data = json.dumps(payload).encode() if payload is not None else None
-        req = urllib.request.Request(
+        req = make_request(
             url, data=data, method="POST" if data else "GET",
             headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=self.timeout_s) as r:  # noqa: S310
+        with open_url(req, timeout=self.timeout_s) as r:
             return json.loads(r.read())
 
     # -- discovery: the reference file is the agent's manual -------------------
@@ -61,7 +63,7 @@ class MhsDriverLab:
     def list_capabilities(self) -> dict[str, Any]:
         try:
             ref = self.reference_file()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 (an unreachable device is reported in the result, not raised)
             return {"assays": [], "error": f"driver unreachable: {exc}"}
         return {
             "assays": ref.get("protocols", []),
@@ -84,7 +86,7 @@ class MhsDriverLab:
                 safety_limits=[s for s in ref.get("safety_limits", [])],
                 notes=ref.get("notes", []),
                 source="builtin")
-        except Exception:
+        except Exception:  # noqa: BLE001 (no device card: fall back to the built-in one)
             card = builtin_card(self.device_id, self.device_name, {})
         card = load_card(self.device_id, base=card) or card
         return to_agent_text(card)

@@ -2,6 +2,9 @@
 `adapters/data/chembl.py`). The fetch is injectable so tests and replays never touch the network."""
 from __future__ import annotations
 
+from proef.net import make_request, open_url
+
+
 import json
 import urllib.parse
 import urllib.request
@@ -11,8 +14,8 @@ BASE = "https://www.ebi.ac.uk/chembl/api/data"
 
 
 def _http(url: str) -> dict:
-    req = urllib.request.Request(url, headers={"Accept": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as resp:  # noqa: S310
+    req = make_request(url, headers={"Accept": "application/json"})
+    with open_url(req, timeout=30) as resp:
         return json.loads(resp.read())
 
 

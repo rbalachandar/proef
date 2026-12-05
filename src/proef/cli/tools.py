@@ -13,7 +13,9 @@ if TYPE_CHECKING:
 
 def cmd_eval(args: argparse.Namespace) -> int:
     import time as _t
-    from proef.evals.harness import TASKS, PASS_THRESHOLD
+
+    from proef.evals import tasks as _tasks  # noqa: F401  (importing it REGISTERS the suite: without it TASKS is empty)
+    from proef.evals.harness import PASS_THRESHOLD, TASKS
 
     suites = None
     if getattr(args, "all", False) or args.task:
@@ -31,7 +33,7 @@ def cmd_eval(args: argparse.Namespace) -> int:
         t0 = _t.time()
         try:
             r = task.run()
-        except Exception as exc:
+        except Exception as exc:  # noqa: BLE001 (one failing eval task is scored zero, the suite goes on)
             from proef.evals.harness import TaskResult
             r = TaskResult(task.task_id, task.description, 0.0, False,
                            notes=f"ERROR: {exc}")

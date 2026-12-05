@@ -5,11 +5,13 @@ offline stub otherwise. Stamps model_version on every result (P5).
 """
 from __future__ import annotations
 
+from proef.net import make_request, open_url
+
+
 from proef.settings import get_settings
 
 import hashlib
 import json
-import urllib.request
 from typing import Any
 
 from proef.core.contracts import ToolInvocation, ToolName, ToolResult
@@ -74,7 +76,7 @@ class AnthropicProvider:
             body["max_tokens"] = min(32000, body["max_tokens"] * 2)
 
     def _request(self, body: dict):
-        return urllib.request.Request(
+        return make_request(
             f"{self.base_url}/v1/messages",
             data=json.dumps(body).encode(),
             headers={
@@ -90,7 +92,7 @@ class AnthropicProvider:
         import urllib.error
         for i in range(tries):
             try:
-                with urllib.request.urlopen(req, timeout=300) as resp:  # noqa: S310
+                with open_url(req, timeout=300) as resp:
                     # 300s: reasoning models can pause well past a minute
                     # before emitting text
                     return json.loads(resp.read())
@@ -115,7 +117,7 @@ class AnthropicProvider:
         }
         if system:
             body["system"] = system
-        req = urllib.request.Request(
+        req = make_request(
             f"{self.base_url}/v1/messages",
             data=json.dumps(body).encode(),
             headers={

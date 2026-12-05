@@ -1,8 +1,10 @@
 """GENERIC HTTP device adapter — NOT a SiLA 2 binding (audit Oct 10, S-T4): the real SiLA 2 protocol needs the gRPC sila2 SDK and its feature/resolve semantics, which are not implemented here. This speaks a simple JSON POST/GET contract (/command, /status, /results) that real SiLA 2 devices do NOT serve. Honest name: template-hub-style HTTP device shim."""
 from __future__ import annotations
 
+from proef.net import make_request, open_url
+
+
 import json
-import urllib.request
 from typing import Any, Protocol
 
 from proef.core.contracts import (
@@ -25,13 +27,13 @@ class SiLA2HTTPChannel:
         self.timeout = timeout
 
     def call(self, endpoint: str, payload: dict) -> dict:
-        req = urllib.request.Request(
+        req = make_request(
             f"{self.base_url}{endpoint}",
             data=json.dumps(payload).encode(),
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:  # noqa: S310
+        with open_url(req, timeout=self.timeout) as resp:
             return json.loads(resp.read())
 
 

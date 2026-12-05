@@ -124,7 +124,7 @@ def design(sid: str, site: str | None, half_life: int, edited_frac: bool,
         try:
             from proef.labselect import fence_declared_caps
             fence_caps = fence_declared_caps(doc.get("fence"))
-        except Exception:
+        except Exception:  # noqa: BLE001 (an unreadable fence declares no capabilities)
             fence_caps = None
     review = review_experiment(exp, available_caps=fence_caps)
     extras: dict[str, Any] = {"mechanism": mechanism,

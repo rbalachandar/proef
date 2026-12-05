@@ -5,8 +5,10 @@ tractability, and genetic evidence. Used by the Target Research Agent.
 """
 from __future__ import annotations
 
+from proef.net import make_request, open_url
+
+
 import json
-import urllib.request
 from typing import Any
 
 GRAPHQL_URL = "https://api.platform.opentargets.org/api/v4/graphql"
@@ -43,10 +45,10 @@ class OpenTargetsAdapter:
 
     def _graphql(self, query: str, variables: dict) -> dict:
         body = json.dumps({"query": query, "variables": variables}).encode()
-        req = urllib.request.Request(
+        req = make_request(
             self.base_url, data=body,
             headers={"Content-Type": "application/json"}, method="POST")
-        with urllib.request.urlopen(req, timeout=60) as resp:  # noqa: S310
+        with open_url(req, timeout=60) as resp:
             data = json.loads(resp.read())
         if "errors" in data:
             raise RuntimeError(f"OpenTargets GraphQL error: {data['errors']}")

@@ -273,3 +273,75 @@ def test_archiving_an_unknown_experiment_is_a_key_error_not_a_type_error(tmp_pat
     from proef.wizard_store import WizardStore
     with pytest.raises(KeyError):
         WizardStore(tmp_path / "w.db").set_archived("nope")
+
+
+# ---- every URL Proef opens goes through proef.net
+
+@pytest.mark.parametrize("url", ["file:///etc/passwd", "ftp://host/x", "data:text/plain,hi", "http://", "//host/x", "javascript:1"])
+def test_only_http_urls_with_a_host_are_opened(url):
+    from proef.net import check_url, make_request, open_url
+    for call in (lambda: check_url(url), lambda: make_request(url), lambda: open_url(url, timeout=1)):
+        with pytest.raises(ValueError, match="refusing"):
+            call()
+
+
+def test_http_and_https_pass_the_check():
+    from proef.net import check_url
+    assert check_url("https://example.org/a") and check_url("http://192.168.0.5:31950/health")
+
+
+def test_no_module_opens_a_url_by_itself():
+    import pathlib
+    src = pathlib.Path(__file__).parent.parent / "src" / "proef"
+    offenders = [str(p.relative_to(src)) for p in src.rglob("*.py")
+                 if p.name != "net.py" and "experiments" not in p.parts
+                 and ("urllib.request.urlopen" in p.read_text() or "urllib.request.Request(" in p.read_text())]
+    assert offenders == [], f"use proef.net.open_url / make_request: {offenders}"
+
+
+def test_a_toxicophore_alert_that_cannot_be_evaluated_is_reported_not_hidden(monkeypatch):
+    """A screen that silently skipped a rule looked as thorough as one that ran it."""
+    pytest.importorskip("rdkit")
+    from rdkit import Chem
+
+    from proef.adapters.bio import tox_alerts
+    real = Chem.MolFromSmarts
+    first = tox_alerts.ALERTS[0][1]
+    monkeypatch.setattr(Chem, "MolFromSmarts", lambda smarts, *a, **k: (_ for _ in ()).throw(ValueError("bad rule"))
+                        if smarts == first else real(smarts, *a, **k))
+    out = tox_alerts.screen_smiles("CCO")
+    assert out["status"] == "checked" and out["skipped_alerts"] == [tox_alerts.ALERTS[0][0]]
+    monkeypatch.undo()
+    assert "skipped_alerts" not in tox_alerts.screen_smiles("CCO")
+
+
+# ---- the eval suite registers itself by being imported. An unused-import cleanup removed that import and `proef eval`
+# ---- reported "no tasks matched" until CI's eval job caught it. These run in a fresh interpreter, because any other
+# ---- test that imports the suite would hide the bug.
+
+def _fresh(code_or_args, module=False):
+    import subprocess
+    import sys
+    cmd = [sys.executable, "-m", *code_or_args] if module else [sys.executable, "-c", code_or_args]
+    return subprocess.run(cmd, capture_output=True, text=True, timeout=120)
+
+
+def test_the_eval_command_finds_its_tasks_in_a_fresh_process():
+    r = _fresh(["proef.cli", "eval", "--task", "reviewer-integrity"], module=True)
+    assert r.returncode == 0 and "no tasks matched" not in r.stdout + r.stderr, r.stdout + r.stderr
+
+
+def test_the_leaderboard_labels_tasks_by_suite_in_a_fresh_process(tmp_path):
+    import json
+    import os
+    import subprocess
+    import sys
+    (tmp_path / "results.json").write_text(json.dumps([{
+        "task": "model-esol", "score": 1.0, "passed": True, "notes": "", "metrics": {}}]))
+    (tmp_path / "leaderboard.md").write_text("# board\n")
+    code = ("from proef.evals import harness\n"
+            "p = harness.leaderboard_payload()\n"
+            "print(sorted({str(t.get('suite')) for t in p['tasks']}))")
+    r = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120,
+                       env={**os.environ, "PROEF_EVALS_DIR": str(tmp_path)})
+    assert "models" in r.stdout and "epistemics" not in r.stdout, r.stdout + r.stderr   # "epistemics" is the DEFAULT for an unknown task

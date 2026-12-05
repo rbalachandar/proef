@@ -269,7 +269,7 @@ class McpLabAdapter:
             self._proc.stdin.close()
             self._proc.terminate()
             self._proc.wait(timeout=5)
-        except Exception:
+        except Exception:  # noqa: BLE001 (a server that will not stop politely is killed)
             self._proc.kill()
 
 

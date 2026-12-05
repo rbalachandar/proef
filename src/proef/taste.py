@@ -136,7 +136,7 @@ def taste_report(db_path: str | Path | None = None) -> dict:
             continue
         try:
             recs = store.branch_records(br)
-        except Exception:
+        except Exception:  # noqa: BLE001 (a branch that cannot be read is skipped)
             continue
         feats, decisions = _features(recs)
         feats_all.update(feats)

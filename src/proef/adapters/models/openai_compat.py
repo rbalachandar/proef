@@ -11,9 +11,11 @@ simulator-first CI (P8).
 """
 from __future__ import annotations
 
+from proef.net import make_request, open_url
+
+
 import hashlib
 import json
-import urllib.request
 from typing import Any
 
 from proef.core.contracts import ToolInvocation, ToolName, ToolResult
@@ -70,14 +72,14 @@ class OpenAICompatProvider:
     def _post(self, path: str, body: dict) -> dict:
         import time
         import urllib.error
-        req = urllib.request.Request(
+        req = make_request(
             f"{self.base_url.rstrip('/')}/{path}", data=json.dumps(body).encode(), method="POST",
             headers={"Content-Type": "application/json", "User-Agent": self.UA,
                      **({"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}),
                      **({self.session_header: self._session} if self.session_header else {})})
         for attempt in range(4):
             try:
-                with urllib.request.urlopen(req, timeout=120) as resp:
+                with open_url(req, timeout=120) as resp:
                     return json.loads(resp.read())
             except urllib.error.HTTPError as exc:       # rate limits and gateway hiccups: back off, then give up loudly
                 if exc.code not in (429, 502, 503, 529) or attempt == 3:
@@ -123,13 +125,13 @@ class OpenAICompatProvider:
             "model": self.model, "messages": messages,
             "tools": [{"type": "function", "function": t} for t in tools],
         }
-        req = urllib.request.Request(
+        req = make_request(
             f"{self.base_url.rstrip('/')}/chat/completions",
             data=json.dumps(body).encode(),
             headers={"Content-Type": "application/json",
                      **({"Authorization": f"Bearer {self.api_key}"}
                         if self.api_key else {})}, method="POST")
-        with urllib.request.urlopen(req, timeout=120) as resp:
+        with open_url(req, timeout=120) as resp:
             data = json.loads(resp.read())
         msg = data["choices"][0]["message"]
         tool_calls = [

@@ -6,8 +6,9 @@ once and cached. Tests use embedded fixtures so CI stays offline (P8).
 """
 from __future__ import annotations
 
+from proef.net import download
+
 import csv
-import urllib.request
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, Protocol
@@ -48,7 +49,7 @@ class MoleculeNetDataset:
         self.path = Path(cache_dir) / f"{name}.csv"
         if not self.path.exists():
             self.path.parent.mkdir(parents=True, exist_ok=True)
-            urllib.request.urlretrieve(url, self.path)  # noqa: S310
+            download(url, self.path)
 
     def load(self) -> Iterator[tuple[str, float]]:
         n = 0

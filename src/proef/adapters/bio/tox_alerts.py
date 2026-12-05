@@ -11,6 +11,8 @@ never silently pretends to have checked.
 """
 from __future__ import annotations
 
+import logging
+
 import json
 import re
 from pathlib import Path
@@ -21,6 +23,8 @@ from pathlib import Path
 # gate decision so an audit knows WHICH rule set judged a molecule.
 _RULES_PATH = Path(__file__).parent / "safety_rules.json"
 
+
+log = logging.getLogger(__name__)
 
 _MIN_ALERTS = [  # self-contained (the module-level _FALLBACK derives from
     {"name": "aromatic_nitro",  # ALERTS, which needs this very function —
@@ -40,7 +44,7 @@ _MIN_AGENTS = ["bacillus anthracis", "variola", "ebola", "yersinia pestis"]
 def _load_rules() -> dict:
     try:
         return json.loads(_RULES_PATH.read_text())
-    except Exception:
+    except (OSError, ValueError):
         return {"version": "builtin-fallback", "alerts": _MIN_ALERTS,
                 "select_agents": _MIN_AGENTS}
 
@@ -70,7 +74,7 @@ def screen_smiles(smiles: str, intent: str = "") -> dict:
     intent_l = (intent or "").lower()
     covalent_intent = any(w in intent_l for w in
                           ("covalent", "warhead", "irreversible"))
-    hits, refuse = [], []
+    hits, refuse, skipped = [], [], []
     for name, smarts, severity, note in ALERTS:
         try:
             patt = Chem.MolFromSmarts(smarts)
@@ -82,9 +86,14 @@ def screen_smiles(smiles: str, intent: str = "") -> dict:
                 if severity == "hard" or (severity == "medium"
                                           and not downgraded):
                     refuse.append(h)
-        except Exception:
+        except Exception:  # noqa: BLE001 (a rule that fails to evaluate is logged and skipped, never fatal to the screen)
+            log.warning("toxicophore alert %r could not be evaluated; it was skipped", name, exc_info=True)
+            skipped.append(name)
             continue
-    return {"status": "checked", "hits": hits, "refuse": refuse}
+    out = {"status": "checked", "hits": hits, "refuse": refuse}
+    if skipped:                       # a screen that could not run a rule must say so, not look as thorough as one that did
+        out["skipped_alerts"] = skipped
+    return out
 
 
 def durc_screen(text: str) -> list[str]:

@@ -14,6 +14,9 @@ Implements the BioTool protocol (capability c.fm.predict_structure).
 """
 from __future__ import annotations
 
+from proef.net import make_request, open_url
+
+
 import hashlib
 import json
 import random
@@ -51,14 +54,13 @@ class StructureScorer:
                     "aggregation_risk": round(1 - stability, 3),
                     "backend": STUB_VERSION}
         # http backend: minimal JSON POST, tolerant of ESM-like servers
-        import urllib.request
-        req = urllib.request.Request(
+        req = make_request(
             self.endpoint,
             data=json.dumps({"sequence": seq}).encode(),
             headers={"Content-Type": "application/json",
                      **({"Authorization": f"Bearer {self.api_key}"}
                         if self.api_key else {})})
-        with urllib.request.urlopen(req, timeout=60) as resp:
+        with open_url(req, timeout=60) as resp:
             out = json.loads(resp.read())
         return {"stability_score": float(out.get("stability_score",
                                                  out.get("mean_plddt", 0))

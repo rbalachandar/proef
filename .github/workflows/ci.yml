@@ -20,19 +20,19 @@ jobs:
   lint:  # ruff (errors, bugbear, async, security) + the oldest Python the package declares must still parse every file
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.10" }
       - run: python -m compileall -q src      # a 3.12-only f-string once passed CI because CI only ran 3.12
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - run: pip install ruff && ruff check src tests scripts
 
   typecheck:  # ty: errors fail the build; the Optional-narrowing family is a warning to burn down (see [tool.ty.rules])
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - run: pip install pydantic pydantic-settings sqlalchemy fastapi httpx python-multipart ty && pip install -e . --no-deps
       - run: ty check --exit-zero-on-warning --python "$(python -c 'import sys; print(sys.prefix)')" src
@@ -44,8 +44,8 @@ jobs:
       matrix:
         python: ["3.10", "3.11", "3.12", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "${{ matrix.python }}" }
       - run: pip install pydantic pydantic-settings sqlalchemy pytest pytest-xdist fastapi httpx python-multipart && pip install -e . --no-deps
       - name: Unit suite (offline — live docker contract has its own job)
@@ -56,8 +56,8 @@ jobs:
   api:  # web backend: endpoints + SSE over seeded stores
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - run: pip install pydantic pydantic-settings sqlalchemy pytest fastapi httpx python-multipart && pip install -e . --no-deps
       - run: python -m pytest tests/test_api.py tests/test_views.py -q
@@ -65,8 +65,8 @@ jobs:
   web:  # React SPA: typecheck + production build
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with: { node-version: "22" }
       - run: npm ci
         working-directory: web
@@ -80,8 +80,8 @@ jobs:
   e2e:  # P8: full DMTA flow + templates + recording playback on the virtual lab
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - run: pip install pydantic pydantic-settings sqlalchemy pytest pytest-xdist pyyaml numpy fastapi httpx python-multipart rdkit labmcp-mettler-toledo labmcp-ika && pip install -e . --no-deps
       - name: Full flow (all layers)
@@ -99,8 +99,8 @@ jobs:
   eval:  # T1: the measurable claim — epistemics + model tiers, offline
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - run: pip install pydantic pydantic-settings sqlalchemy pytest && pip install -e . --no-deps
       - name: Fetch MoleculeNet datasets (models tier cache)
@@ -119,8 +119,8 @@ jobs:
   fixtures:  # byte-reproducible case-study data
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - run: pip install pydantic pydantic-settings sqlalchemy && pip install -e . --no-deps
       - run: |
@@ -140,8 +140,8 @@ jobs:
     runs-on: ubuntu-latest
     if: false  # requires LLM env; run manually or on schedule
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - run: pip install pydantic pydantic-settings sqlalchemy pytest scikit-learn rdkit && pip install -e . --no-deps
       - run: python case-studies/01-egfr-blind-reproduction/run.py
@@ -150,8 +150,8 @@ jobs:
     runs-on: ubuntu-latest
     env: {PROEF_REQUIRE_DOCKER: "1"}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - run: pip install pydantic pydantic-settings sqlalchemy pytest && pip install -e . --no-deps
       - name: Wait for the docker daemon

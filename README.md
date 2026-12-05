@@ -193,8 +193,8 @@ limitations.
 
 `proef eval` runs scored tasks against seeded ground truth, deterministic,
 offline, and run in CI. A score below 1.0 is kept as reported: an honest
-abstention is graded down, not counted as a pass. The latest full run is 25
-tasks, mean 0.947, all passing ([`evals/leaderboard.md`](evals/leaderboard.md));
+abstention is graded down, not counted as a pass. The latest full run is 38
+tasks, mean 0.966, all passing ([`evals/leaderboard.md`](evals/leaderboard.md));
 CI fails if any score drops below the pass bar.
 
 | Tier | Covers | Examples |
@@ -216,7 +216,7 @@ The suite has caught real bugs: an observed-max fit bias, confirmation labels
 that overrode the gate, and a Make step that ran before the safety screen.
 Each one is now a permanent regression test. `GET /api/v1/evals` serves the scores
 and flags every passing task below 1.0 as an `honest_deduction`; the workbench
-header shows the live `graded 0.947 · 25 tasks, all pass` badge.
+header shows the live `graded 0.966 · 38 tasks, all pass` badge.
 
 ### Trust mechanisms
 

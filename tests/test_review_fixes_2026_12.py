@@ -353,5 +353,5 @@ def test_make_gate_rejects_a_backend_that_cannot_plan_routes():
     assert not hasattr(get_retrosynthesis_adapter("simulated"), "plan_routes")
     import inspect
 
-    import proef.autoloop as al
-    assert "cannot plan routes for the Make gate" in inspect.getsource(al)
+    import proef.campaign.execution as ex
+    assert "cannot plan routes for the Make gate" in inspect.getsource(ex)

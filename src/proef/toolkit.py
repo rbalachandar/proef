@@ -285,7 +285,7 @@ class AgentToolkit:
         if self.gate is None:
             return self._refuse("propose_hypothesis", "no program gate is registered, so a verdict could not be judged "
                                 "by a pre-registered rule. A person registers the gate first")
-        from proef.autoloop import criteria_for_assay
+        from proef.campaign.portfolio import criteria_for_assay
         from proef.core.hypothesis import HypothesisTracker
         from proef.hypothesis_agent import clean_candidate
         if self._tracker is None:

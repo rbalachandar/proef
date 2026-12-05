@@ -191,7 +191,7 @@ def test_a_placeholder_criterion_abstains_it_never_refutes_against_zero():
 
 
 def test_the_programs_gate_replaces_a_placeholder_before_judging():
-    from proef.autoloop import _assign_criteria
+    from proef.campaign.portfolio import _assign_criteria
     from proef.core.hypothesis import HypothesisTracker
     t = HypothesisTracker(SqliteProvenanceStore(), system_actor())
     h = t.propose("s", "A", "binding", "p", branch_id="b")

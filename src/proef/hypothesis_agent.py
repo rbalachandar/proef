@@ -238,7 +238,7 @@ def propose_families_with_agent(
                 _spec_criteria = None
             else:
                 # which assays are dose-response fits is domain data in the modality pack, shared with the plan
-                from proef.autoloop import criteria_for_assay
+                from proef.campaign.portfolio import criteria_for_assay
                 _c = criteria_for_assay(_assay, SuccessCriteria(
                     metric=_gate["metric"], direction=_gate["direction"], threshold=float(_gate["threshold"])),
                     modality)

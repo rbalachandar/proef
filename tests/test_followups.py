@@ -352,7 +352,7 @@ def test_a_follow_up_keeps_its_parents_prior_and_lab_check(tmp_path):
 
 
 def test_a_declined_follow_up_does_not_spend_the_candidates_one_follow_up(monkeypatch):
-    import proef.autoloop as al
+    import proef.campaign.portfolio as al
     from proef.core.hypothesis import HypothesisTracker
     store = SqliteProvenanceStore()
     tracker = HypothesisTracker(store, system_actor())

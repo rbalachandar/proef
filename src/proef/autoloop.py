@@ -951,12 +951,23 @@ def _problem_environment(cfg: CampaignConfig, lab: Any) -> dict:
     }
 
 
-def run_campaign(cfg: CampaignConfig, lab: Any,
-                 store: ProvenanceStore,
-                 approver: Callable[[str], bool] | None = None,
-                 notify: Callable[[str], None] | None = None,
-                 sandbox: Any = None) -> CampaignReport:
-    """Start-to-finish: problem -> portfolio -> filter -> test -> verdict -> confirm."""
+@dataclass
+class _Prepared:
+    """Everything the round loop needs, built once before the first round."""
+    cfg: CampaignConfig
+    run: _Run
+    agent: Any
+    monitor: Any
+    portfolio: list
+    terminal: set
+    messages: list
+    flywheel: Any
+
+
+def _prepare(cfg: CampaignConfig, lab: Any, store: ProvenanceStore, approver: Callable[[str], bool] | None,
+             notify: Callable[[str], None] | None, sandbox: Any) -> _Prepared | CampaignReport:
+    """Validate the config, wire governance, the lab and the gateway, propose and gate the portfolio, and build the
+    run state. Returns the CampaignReport itself when a person declines the plan, before anything is submitted."""
     clock = _Clock()                     # the wall clock a budget's wall_clock_secs is measured against, minus waits on people
     approver = clock.timed(approver)
     cfg = replace(cfg, plan_approver=clock.timed(cfg.plan_approver)) if cfg.plan_approver is not None else cfg
@@ -1057,9 +1068,26 @@ def run_campaign(cfg: CampaignConfig, lab: Any,
     # "validated" is PRELIMINARY in fixed mode (confirmation pending), so it
     # must NOT count as terminal or the loop exits before confirmations run.
     terminal = {"confirmed", "refuted", "invalidated", "inconclusive"}
+    return _Prepared(cfg=cfg, run=run, agent=agent, monitor=monitor, portfolio=portfolio, terminal=terminal,
+                     messages=messages, flywheel=flywheel)
 
 
-    remaining = list(portfolio)
+def run_campaign(cfg: CampaignConfig, lab: Any,
+                 store: ProvenanceStore,
+                 approver: Callable[[str], bool] | None = None,
+                 notify: Callable[[str], None] | None = None,
+                 sandbox: Any = None) -> CampaignReport:
+    """Start-to-finish: problem -> portfolio -> filter -> test -> verdict -> confirm."""
+    prep = _prepare(cfg, lab, store, approver, notify, sandbox)
+    if isinstance(prep, CampaignReport):
+        return prep
+    cfg, run, agent, monitor, terminal = prep.cfg, prep.run, prep.agent, prep.monitor, prep.terminal
+    messages, flywheel = prep.messages, prep.flywheel
+    problem, actor, say = run.problem, run.actor, run.say
+    gov, clock, adaptive = run.gov, run.clock, run.adaptive
+    remaining = list(prep.portfolio)
+
+
     history: list[dict] = []
     tested: list = []
     stopped: str | None = None

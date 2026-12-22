@@ -75,21 +75,40 @@ _PAINS_PATTERNS: list[tuple[str, str]] = [
     ("catechol_methyl_sulfate", r"OS\(=O\)\(=O\)OC"),
 ]
 
-_SIMPLE_MW_FACTORS = {"C": 12.01, "N": 14.01, "O": 16.00, "S": 32.06,
-                      "F": 19.00, "Cl": 35.45, "Br": 79.90, "I": 126.90,
-                      "P": 30.97, "H": 1.01}
+_SIMPLE_MW_FACTORS = {
+    "C": 12.01, "N": 14.01, "O": 16.00, "S": 32.06,
+    "F": 19.00, "Cl": 35.45, "Br": 79.90, "I": 126.90,
+    "P": 30.97, "B": 10.81, "H": 1.01,
+    "Na": 22.99, "K": 39.10, "Mg": 24.31, "Ca": 40.08,
+    "Fe": 55.85, "Zn": 65.38, "Si": 28.09, "Se": 78.97,
+}
+
+_BRACKET_ATOM_RE = re.compile(r"\[(\d*)([A-Z][a-z]?|[cnospb])([^\[\]]*)\]")
+_BRACKET_H_RE = re.compile(r"H(\d*)")
+_ORGANIC_ATOM_RE = re.compile(r"Cl|Br|[BCNOSPFIBcnospb]")
 
 
 def _estimate_mw(smiles: str) -> float:
-    """Crude MW estimate from atom counts in the SMILES string."""
+    """Crude MW estimate from atom tokens in the SMILES string."""
     total = 0.0
-    for el, mass in sorted(_SIMPLE_MW_FACTORS.items(), key=lambda x: -len(x[0])):
-        count = len(re.findall(r"(?<![A-Za-z])" + el + r"(?![a-z])", smiles))
-        total += count * mass
-    # implicit hydrogens: rough estimate
-    heavy = sum(len(re.findall(r"(?<![A-Za-z])" + el + r"(?![a-z])", smiles))
-                for el in _SIMPLE_MW_FACTORS if el != "H")
-    total += heavy * 1.5  # ~1.5 H per heavy atom average
+    for match in _BRACKET_ATOM_RE.finditer(smiles):
+        el = match.group(2)
+        sym = el if el in _SIMPLE_MW_FACTORS else el.upper()
+        total += _SIMPLE_MW_FACTORS.get(sym, 0.0)
+        if sym != "H":
+            h_match = _BRACKET_H_RE.search(match.group(3))
+            if h_match:
+                h_count = int(h_match.group(1)) if h_match.group(1) else 1
+                total += h_count * _SIMPLE_MW_FACTORS["H"]
+
+    unbracketed = _BRACKET_ATOM_RE.sub(" ", smiles)
+    heavy = 0
+    for tok in _ORGANIC_ATOM_RE.findall(unbracketed):
+        sym = tok if tok in _SIMPLE_MW_FACTORS else tok.upper()
+        total += _SIMPLE_MW_FACTORS.get(sym, 0.0)
+        heavy += 1
+    # implicit hydrogens for unbracketed organic-subset atoms: rough estimate
+    total += heavy * 1.5
     return round(total, 1)
 
 

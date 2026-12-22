@@ -1265,6 +1265,21 @@ def test_admet_rule_based():
     assert isinstance(r.pains_alerts, list)
 
 
+@pytest.mark.parametrize("smiles,expected_mw", [
+    ("c1ccccc1", 78.1),                 # benzene (lowercase aromatic)
+    ("CCO", 46.1),                      # ethanol (adjacent uppercase)
+    ("c1ccccc1C(=O)O", 122.1),          # benzoic acid (mixed aromatic + aliphatic)
+    ("ClC(Cl)Cl", 119.4),               # chloroform (two-letter Cl)
+    ("CBr", 94.9),                      # bromomethane (two-letter Br)
+    ("c1ccc2c(c1)[nH]c1ccccc12", 167.2),  # carbazole (bracket [nH])
+])
+def test_admet_rule_based_mw_estimates(smiles, expected_mw):
+    from proef.adapters.admet import RuleBasedADMET
+    r = RuleBasedADMET().predict(smiles)
+    assert r.mw_da is not None
+    assert abs(r.mw_da - expected_mw) / expected_mw < 0.10
+
+
 def test_admet_rdkit_if_available():
     try:
         from rdkit import Chem  # noqa: F401  (skip the test when RDKit is absent)

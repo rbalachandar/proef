@@ -83,32 +83,130 @@ _SIMPLE_MW_FACTORS = {
     "Fe": 55.85, "Zn": 65.38, "Si": 28.09, "Se": 78.97,
 }
 
+# Standard lowest-normal valence for SMILES organic-subset atoms.
+_ORGANIC_VALENCE = {
+    "B": 3, "C": 4, "N": 3, "O": 2, "P": 3, "S": 2,
+    "F": 1, "Cl": 1, "Br": 1, "I": 1,
+}
+
 _BRACKET_ATOM_RE = re.compile(r"\[(\d*)([A-Z][a-z]?|[cnospb])([^\[\]]*)\]")
 _BRACKET_H_RE = re.compile(r"H(\d*)")
-_ORGANIC_ATOM_RE = re.compile(r"Cl|Br|[BCNOSPFIBcnospb]")
+_BOND_ORDERS = {"-": 1.0, "=": 2.0, "#": 3.0, "$": 4.0, ":": 1.5, "/": 1.0, "\\": 1.0}
 
 
-def _estimate_mw(smiles: str) -> float:
-    """Crude MW estimate from atom tokens in the SMILES string."""
-    total = 0.0
-    for match in _BRACKET_ATOM_RE.finditer(smiles):
-        el = match.group(2)
-        sym = el if el in _SIMPLE_MW_FACTORS else el.upper()
-        total += _SIMPLE_MW_FACTORS.get(sym, 0.0)
-        if sym != "H":
-            h_match = _BRACKET_H_RE.search(match.group(3))
-            if h_match:
-                h_count = int(h_match.group(1)) if h_match.group(1) else 1
-                total += h_count * _SIMPLE_MW_FACTORS["H"]
+def _estimate_mw(smiles: str) -> float | None:
+    """Estimate molecular weight from SMILES atom tokens and valence-based implicit H.
 
-    unbracketed = _BRACKET_ATOM_RE.sub(" ", smiles)
-    heavy = 0
-    for tok in _ORGANIC_ATOM_RE.findall(unbracketed):
-        sym = tok if tok in _SIMPLE_MW_FACTORS else tok.upper()
-        total += _SIMPLE_MW_FACTORS.get(sym, 0.0)
-        heavy += 1
-    # implicit hydrogens for unbracketed organic-subset atoms: rough estimate
-    total += heavy * 1.5
+    Returns ``None`` if the SMILES contains an element outside ``_SIMPLE_MW_FACTORS``
+    or no recognized atoms.
+    """
+    atoms: list[tuple[str, bool, bool]] = []  # (symbol, is_aromatic, is_bracket)
+    bond_sums: list[float] = []
+    explicit_h = 0
+    branch_stack: list[int] = []
+    open_rings: dict[str, tuple[int, float | None, bool]] = {}
+    prev_idx: int | None = None
+    pending_bond: float | None = None
+
+    i = 0
+    n = len(smiles)
+    while i < n:
+        ch = smiles[i]
+        if ch in _BOND_ORDERS:
+            pending_bond = _BOND_ORDERS[ch]
+            i += 1
+        elif ch == ".":
+            prev_idx = None
+            pending_bond = None
+            i += 1
+        elif ch == "(":
+            if prev_idx is not None:
+                branch_stack.append(prev_idx)
+            i += 1
+        elif ch == ")":
+            if branch_stack:
+                prev_idx = branch_stack.pop()
+            pending_bond = None
+            i += 1
+        elif ch == "%" or ch.isdigit():
+            if ch == "%":
+                ring_id = smiles[i + 1 : i + 3]
+                i += 3
+            else:
+                ring_id = ch
+                i += 1
+            if prev_idx is not None:
+                if ring_id in open_rings:
+                    other_idx, open_bo, other_arom = open_rings.pop(ring_id)
+                    bo = pending_bond if pending_bond is not None else (
+                        open_bo if open_bo is not None else (1.5 if atoms[prev_idx][1] and other_arom else 1.0)
+                    )
+                    bond_sums[prev_idx] += bo
+                    bond_sums[other_idx] += bo
+                else:
+                    open_rings[ring_id] = (prev_idx, pending_bond, atoms[prev_idx][1])
+                pending_bond = None
+        elif ch == "[":
+            m = _BRACKET_ATOM_RE.match(smiles, i)
+            if m is None:
+                return None
+            raw_el = m.group(2)
+            is_arom = raw_el.islower()
+            sym = raw_el if raw_el in _SIMPLE_MW_FACTORS else raw_el.upper()
+            if sym not in _SIMPLE_MW_FACTORS:
+                return None
+            if sym != "H":
+                hm = _BRACKET_H_RE.search(m.group(3))
+                if hm:
+                    explicit_h += int(hm.group(1)) if hm.group(1) else 1
+            idx = len(atoms)
+            atoms.append((sym, is_arom, True))
+            bond_sums.append(0.0)
+            if prev_idx is not None:
+                bo = pending_bond if pending_bond is not None else (1.5 if is_arom and atoms[prev_idx][1] else 1.0)
+                bond_sums[prev_idx] += bo
+                bond_sums[idx] += bo
+            prev_idx = idx
+            pending_bond = None
+            i = m.end()
+        elif smiles[i : i + 2] in ("Cl", "Br"):
+            sym = smiles[i : i + 2]
+            idx = len(atoms)
+            atoms.append((sym, False, False))
+            bond_sums.append(0.0)
+            if prev_idx is not None:
+                bo = pending_bond if pending_bond is not None else 1.0
+                bond_sums[prev_idx] += bo
+                bond_sums[idx] += bo
+            prev_idx = idx
+            pending_bond = None
+            i += 2
+        elif ch in "BCNOSPFIBcnospb":
+            is_arom = ch.islower()
+            sym = ch.upper()
+            idx = len(atoms)
+            atoms.append((sym, is_arom, False))
+            bond_sums.append(0.0)
+            if prev_idx is not None:
+                bo = pending_bond if pending_bond is not None else (1.5 if is_arom and atoms[prev_idx][1] else 1.0)
+                bond_sums[prev_idx] += bo
+                bond_sums[idx] += bo
+            prev_idx = idx
+            pending_bond = None
+            i += 1
+        else:
+            i += 1
+
+    if not atoms:
+        return None
+
+    total = explicit_h * _SIMPLE_MW_FACTORS["H"]
+    for (sym, _, is_bracket), bo_sum in zip(atoms, bond_sums):
+        total += _SIMPLE_MW_FACTORS[sym]
+        if not is_bracket:
+            valence = _ORGANIC_VALENCE.get(sym, 0)
+            implicit_h = max(0, int(round(valence - bo_sum)))
+            total += implicit_h * _SIMPLE_MW_FACTORS["H"]
     return round(total, 1)
 
 
@@ -125,7 +223,9 @@ class RuleBasedADMET:
     def predict(self, smiles: str) -> ADMETResult:
         result = ADMETResult(smiles=smiles)
         result.mw_da = _estimate_mw(smiles)
-        if (result.mw_da or 0) > 500:
+        if result.mw_da is None:
+            result.flags.append("unknown element in SMILES")
+        elif result.mw_da > 500:
             result.lipinski_violations += 1
             result.flags.append("MW > 500")
 

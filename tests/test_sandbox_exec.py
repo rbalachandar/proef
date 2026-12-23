@@ -1,5 +1,7 @@
 """S-T3 seam: Sandbox.exec contract — local execution, provenance,
 isolation, docker hardening args, honest degradation."""
+import sys
+
 import pytest
 
 from proef.adapters.sandbox.agentenv import AgentEnvSandbox
@@ -15,6 +17,10 @@ def sa():
     return store, system_actor("t")
 
 
+_SKIP_WIN = pytest.mark.skipif(sys.platform == "win32", reason="LocalSandbox requires a POSIX shell (sh)")
+
+
+@_SKIP_WIN
 def test_local_exec_runs_and_records(sa):
     store, actor = sa
     sb = LocalSandbox(branch_id="root", store=store, actor=actor)
@@ -28,6 +34,7 @@ def test_local_exec_runs_and_records(sa):
     sb.destroy()
 
 
+@_SKIP_WIN
 def test_local_exec_isolation_between_sandboxes(sa):
     store, actor = sa
     a = LocalSandbox(branch_id="a", store=store, actor=actor)
@@ -40,6 +47,7 @@ def test_local_exec_isolation_between_sandboxes(sa):
     b.destroy()
 
 
+@_SKIP_WIN
 def test_local_fork_inherits_files_then_diverges(sa):
     store, actor = sa
     parent = LocalSandbox(branch_id="p", store=store, actor=actor)
@@ -52,6 +60,7 @@ def test_local_fork_inherits_files_then_diverges(sa):
     child.destroy()
 
 
+@_SKIP_WIN
 def test_local_exec_timeout_raises_and_records(sa):
     store, actor = sa
     sb = LocalSandbox(branch_id="to", store=store, actor=actor)

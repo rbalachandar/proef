@@ -643,7 +643,7 @@ def test_skill_md_valid_and_plugin_json():
         assert "version" in fm2.get("metadata", {}), skill_md
     assert "SafetyEngine" in skill and "Never call a lab adapter directly" in skill
     plugin = _json.loads(Path("plugin.json").read_text())
-    assert sorted(plugin["skills"]) == sorted(str(d) for d in Path("skills").iterdir() if d.is_dir())
+    assert sorted(plugin["skills"]) == sorted(d.as_posix() for d in Path("skills").iterdir() if d.is_dir())
 
 
 def test_install_skills_from_local_checkout(tmp_path):
@@ -684,7 +684,7 @@ def test_skill_discovery_and_role_resolution(tmp_path):
     (oi / "SKILL.md").write_text(
         '---\nname: opentrons-integration\nmetadata:\n  version: "2.0"\n---\nauthoring guidance')
     recs = recommend_for_role("assay-planning-agent", paths=[ext.parent])
-    assert [r["path"].split("/")[-1] for r in recs] == ["opentrons-integration"]
+    assert [Path(r["path"]).name for r in recs] == ["opentrons-integration"]
 
 
 # ---- vision readout (offline parts: PNG encoding, estimate parsing) -----------------

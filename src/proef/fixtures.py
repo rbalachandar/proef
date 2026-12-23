@@ -57,7 +57,7 @@ def freeze(study_dir: str | Path, sources: list[tuple[str, Path]]) -> dict:
         import gzip
         dst.write_bytes(gzip.compress(src.read_bytes(), compresslevel=9))
         try:
-            target = str(Path(src).resolve().relative_to(root))
+            target = Path(src).resolve().relative_to(root).as_posix()
         except ValueError:
             target = str(src)
         entries.append({"path": rel, "sha256": _sha(src),

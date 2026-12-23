@@ -234,6 +234,7 @@ def test_a_file_database_is_opened_once_and_reopened_if_the_file_is_removed(tmp_
     a, b = WizardStore(path), WizardStore(path)
     assert a.db is b.db, "each request must not build its own engine"
     a.create("q", "causal_modification", "t", eid="e1")
+    a.db.close()
     path.unlink()
     for ext in ("-wal", "-shm"):
         (tmp_path / f"w.db{ext}").unlink(missing_ok=True)

@@ -2,8 +2,11 @@
 sandboxed worker (proef sandboxd) — routing, provenance, and failure
 honesty, on the dev-default LocalSandbox."""
 import importlib.util
+import sys
 
 import pytest
+
+pytestmark = pytest.mark.skipif(sys.platform == "win32", reason="LocalSandbox requires a POSIX shell (sh)")
 
 from proef.adapters.store.sqlite import SqliteProvenanceStore
 from proef.core.contracts import Envelope, ToolInvocation, ToolName

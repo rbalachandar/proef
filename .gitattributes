@@ -1,0 +1,5 @@
+# Keep checksummed frozen ADMET fixtures byte-identical across platforms.
+src/proef/adapters/data/frozen/** -text
+
+# Keep shell scripts with LF line endings.
+*.sh text eol=lf

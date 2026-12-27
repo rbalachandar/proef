@@ -170,6 +170,29 @@ def test_rf_attribution_reports_bits():
     assert ex["top_bits"] and "caveat" in ex
 
 
+def test_morgan_fingerprint_rf_is_deterministic():
+    pytest.importorskip("sklearn")
+    pytest.importorskip("rdkit")
+    from proef.adapters.models.sklearn_policy import MorganFingerprintRF
+
+    data = [("CCO", 1.0), ("CCCO", 1.4), ("c1ccccc1O", 2.2),
+            ("CC(=O)O", 0.6), ("CCCCO", 1.8), ("c1ccccc1", 2.5)]
+    probes = ["c1ccccc1CCO", "CCN", "CC(C)O"]
+
+    m1 = MorganFingerprintRF(n_estimators=20, seed=0)
+    m2 = MorganFingerprintRF(n_estimators=20, seed=0)
+    m3 = MorganFingerprintRF(n_estimators=20, seed=42)
+    m1.fit(data)
+    m2.fit(data)
+    m3.fit(data)
+
+    preds1 = [m1.predict(s) for s in probes]
+    preds2 = [m2.predict(s) for s in probes]
+    preds3 = [m3.predict(s) for s in probes]
+    assert preds1 == pytest.approx(preds2, abs=1e-12)
+    assert preds1 != pytest.approx(preds3, abs=1e-3)
+
+
 def test_safety_rules_data_file_versioned():
     from proef.adapters.bio import tox_alerts
     assert tox_alerts.RULES_VERSION == "safety-rules-v1"

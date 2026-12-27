@@ -869,8 +869,8 @@ protocols (Make on rig X, Test on reader Y — a plan, not a choice).
   says so explicitly
 
 ## Follow-up: determinism of case-study models
-- [ ] MorganFingerprintRF (sklearn) is unseeded — ρ drifted −0.200 → −0.193
-      across two runs today. Pass `random_state` derived from the study seed.
+- [x] MorganFingerprintRF (sklearn) is seeded via `random_state=self.seed`
+      (verified by `test_morgan_fingerprint_rf_is_deterministic`).
 
 ## AssayLoop (Genentech) alignment — Sep 2026
 - [x] assaybench metric vocabulary in `benchmark.py` (adjusted_nauc,
